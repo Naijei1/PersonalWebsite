@@ -2,26 +2,9 @@
 
 Private dashboard for the naijei.com family. It is a separate app from the public Vite site and is not part of the GitHub Pages build.
 
-The owner dashboard reads GoatCounter visitors, raw Amplify requests, and events from the optional local collector. Each has its own coverage.
+The owner dashboard shows GoatCounter visitors, daily traffic, top pages, referrers, and state or country locations. The default view covers naijei.com over the last seven UTC days. All adds site totals, so someone who visits two sites counts twice.
 
-## What it can see
-
-The collector panels show accepted local events. GoatCounter and CloudWatch have independent data sources and configuration.
-
-The local collector cannot see:
-
-- GitHub Pages request logs
-- visitors who never run an opted-in collector
-- traffic from before a collector is added
-- a person moving between sites (hashes are site-scoped, and daily uniques are not linked across days)
-
-Pageviews, visits, and estimated uniques are defined only for accepted events:
-
-- A pageview is one accepted event.
-- A visit is a distinct visit key for that site. Browsers that store none still count as pageviews.
-- Estimated uniques add each day’s site-scoped hashes. The same person tomorrow, or on another site, counts separately.
-
-Bot filtering and the 10-second duplicate window are heuristics. They will both miss and over-block.
+The optional collector and hosting metrics remain available through their server endpoints.
 
 ## Run locally
 
@@ -43,7 +26,7 @@ Design-review fixtures (never honored when `NODE_ENV=production`):
 NODE_ENV=development ADMIN_DEMO=1 APP_ORIGIN=http://127.0.0.1:8787 npm start
 ```
 
-`ADMIN_DEMO=empty` shows the same screen with an empty store. Both banners say the numbers are not live traffic.
+`ADMIN_DEMO=1` has sample visitor counts and an empty SQL view. `ADMIN_DEMO=empty` shows zero visitors across all sites. Both modes label the numbers as local fixtures.
 
 Copy `.env.example` to `.env` when you are ready to fill in secrets. The server reads the process environment. It does not read `VITE_` variables, and the client bundle has no Google secret.
 
@@ -78,15 +61,17 @@ The snippet lives in `src/collector` and `collector/example/index.html`. The pub
 
 ## GoatCounter visitors
 
-Set `GOATCOUNTER_API_TOKEN` in the admin server environment to a read-only token with statistics access to the five configured GoatCounter sites. The server requests only the selected site and UTC date range, and caches successful results for one hour. The Visitors panel shows the daily trend and up to ten countries, referrers and pages. A missing token displays “not configured”. Rate-limited sites serve their last cached result for the selected range when available.
+Set `GOATCOUNTER_API_TOKEN` in the server environment to a read-only token with statistics access to the five configured sites. The server caches each site and UTC range for an hour. It requests state or region breakdowns for up to five countries per site and keeps the available counts when a breakdown fails. If GoatCounter pauses requests, the server honors `Retry-After` and serves cached counts when available.
+
+Set `BEDROCK_SUMMARY=1` to enable the optional visitor summary. The admin server uses Amazon Nova Lite through Bedrock Converse and sends only aggregates. `BEDROCK_SUMMARY_MODEL` and `AWS_REGION` override the defaults. The summary stays hidden if Bedrock is disabled or unavailable. See [Bedrock visitor summary](docs/hosting.md#bedrock-visitor-summary) for host settings and IAM.
 
 The `naijei` code covers naijei.com, including `/gnarly-land/`. `/gnarly` redirects to gnarlynav.com, which uses `gnarlynav`. Flashcards, Voter and SQL use `naijei-flashcards`, `naijei-voter` and `naijei-sql`. Each of those hosts needs its own public tracker to collect data. The admin itself has no tracking script. Keep the token out of public build variables.
 
-On Lightsail, update the root-only environment file used by the running service and restart the Node process using the steps in [hosting.md](docs/hosting.md#lightsail-environment-and-restart). `ADMIN_DEMO=1` in the local preview command above also populates the Visitors panel for screenshots.
+On Lightsail, update the root-only environment file used by the running service and restart the Node process using the steps in [hosting.md](docs/hosting.md#lightsail-environment-and-restart). `ADMIN_DEMO=1` populates the local dashboard without calling GoatCounter or Bedrock.
 
 ## Hosting requests
 
-Optional and off. When `HOSTING_METRICS=1` is paired with region `us-east-1` and account `402275401617`, the server reads three Amplify `Requests` series. Those counts include assets and bots. They are not pageviews and they are not mixed into the collector totals. Unconfigured, failed, and unverified sources stay null. Details and the deployment sketch are in `docs/hosting.md`.
+The hosting metrics API is optional and off by default. When `HOSTING_METRICS=1` is paired with region `us-east-1` and account `402275401617`, the server reads three Amplify `Requests` series. Those counts include assets and bots. They are not pageviews and they are not mixed into the collector totals. Unconfigured, failed, and unverified sources stay null. Details and the deployment sketch are in `docs/hosting.md`.
 
 Events are appended to `data/events.ndjson` (gitignored). One Node process is assumed. The in-memory rate limit is 30 accepted attempts per minute per socket address and resets on restart. Query strings, unexpected fields, and non-inventory hosts are rejected.
 

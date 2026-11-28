@@ -1,86 +1,67 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { eachDay } from '../shared/range.js'
+import { TRACKING_STARTED, type VisitorData } from '../shared/visitors.js'
 
-type Point = { day: string; value: number }
+const shortDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+const width = 640
+const height = 224
+const left = 34
+const right = 614
+const top = 24
+const bottom = 177
 
-function formatDay(day: string): string {
-  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(
-    new Date(`${day}T00:00:00Z`),
-  )
-}
+type Coordinate = { day: string; value: number | undefined; x: number; y: number }
 
-export default function Chart({ points, color, label }: { points: Point[]; color: string; label: string }) {
-  const pathRef = useRef<SVGPathElement>(null)
-  const [length, setLength] = useState(0)
-  const reduce = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const width = 640
-  const height = 220
-  const pad = { l: 56, r: 8, t: 16, b: 32 }
-  const innerW = width - pad.l - pad.r
-  const innerH = height - pad.t - pad.b
-  const peak = Math.max(0, ...points.map((point) => point.value))
-  const max = Math.max(peak, 1)
-  const coords = points.map((point, index) => {
-    const x = pad.l + (points.length <= 1 ? innerW / 2 : (index / (points.length - 1)) * innerW)
-    const y = pad.t + innerH - (point.value / max) * innerH
-    return { ...point, x, y }
+export default function Chart({ range, trend, label }: { range: { from: string; to: string }; trend: VisitorData['trend']; label: string }) {
+  const days = eachDay(range.from, range.to)
+  const actual = new Map(trend.filter(({ day }) => day >= TRACKING_STARTED).map(({ day, visitors }) => [day, visitors]))
+  const peak = Math.max(1, ...actual.values())
+  const stride = (right - left) / (days.length === 1 ? 1 : days.length - 0.3)
+  const coords = days.map((day, index): Coordinate => {
+    const value = actual.get(day)
+    const x = days.length === 1 ? (left + right) / 2 : left + stride * (index + 0.5)
+    return { day, value, x, y: bottom - ((value ?? 0) / peak) * (bottom - top) }
   })
-  const line = coords.map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ')
-  const last = coords[coords.length - 1]
-  const first = coords[0]
-  const area = last && first ? `${line} L${last.x.toFixed(1)} ${pad.t + innerH} L${first.x.toFixed(1)} ${pad.t + innerH} Z` : ''
-  const ticks = peak === 0 ? [0] : [peak, Math.round(peak / 2), 0]
-  const labelIndexes = points.length <= 1 ? [0] : [0, Math.floor((points.length - 1) / 2), points.length - 1]
+  const segments: Coordinate[][] = []
+  let connected: Coordinate[] | undefined
+  for (const point of coords) {
+    if (point.value === undefined) {
+      connected = undefined
+      continue
+    }
+    if (!connected) {
+      connected = []
+      segments.push(connected)
+    }
+    connected.push(point)
+  }
+  if (segments.length === 0) return <p className="analytics-note">Daily counts are unavailable.</p>
 
-  useLayoutEffect(() => {
-    const path = pathRef.current
-    if (!path) return
-    const next = path.getTotalLength()
-    path.style.setProperty('--trend-len', `${next}`)
-    setLength(next)
-  }, [line])
-
-  if (!first || !last) return null
-
+  const lastIndex = coords.length - 1
+  const tickIndexes = new Set(coords.length <= 7 ? coords.map((_, i) => i) : [0, Math.floor(lastIndex / 2), lastIndex])
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} className="h-auto w-full font-sans">
-      {[...new Set(ticks)].map((tick) => {
-        const y = pad.t + innerH - (tick / max) * innerH
+    <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} className="analytics-chart">
+      <desc>{coords.map(({ day, value }) => `${day}: ${value ?? 'no data'}`).join('. ')}</desc>
+      <path d={`M${left} ${top} V${bottom} H${right + 4}`} className="analytics-chart-axis" fill="none" />
+      <text x={left - 8} y={top + 4} textAnchor="end">{peak}</text>
+      <text x={left - 8} y={bottom + 4} textAnchor="end">0</text>
+      {segments.map((segment) => {
+        const first = segment[0]
+        const last = segment[segment.length - 1]
+        const line = segment.map(({ x, y }, i) => `${i === 0 ? 'M' : 'L'}${x} ${y}`).join(' ')
         return (
-          <g key={tick}>
-            <line x1={pad.l} x2={width - pad.r} y1={y} y2={y} className="stroke-black/10 dark:stroke-white/10" strokeWidth="1" />
-            <text x={pad.l - 8} y={y + 4} textAnchor="end" className="fill-ink-faint text-[11px] dark:fill-night-soft">
-              {tick}
-            </text>
+          <g key={first.day}>
+            <path d={`${line} L${last.x} ${bottom} H${first.x} Z`} fill="currentColor" opacity="0.12" />
+            <path d={line} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" />
+            {(days.length <= 14 || segment.length === 1) && segment.map(({ day, x, y }) => <circle key={day} cx={x} cy={y} r="3.5" fill="currentColor" />)}
           </g>
         )
       })}
-      <path d={area} fill={color} opacity="0.14" />
-      <path
-        ref={pathRef}
-        d={line}
-        fill="none"
-        stroke={color}
-        strokeWidth="2.5"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-        className={length > 0 && !reduce ? 'trend-draw' : undefined}
-        style={length > 0 && !reduce ? { strokeDasharray: length, strokeDashoffset: length } : undefined}
-      />
-      {points.length <= 14 &&
-        coords.map((point) => <circle key={point.day} cx={point.x} cy={point.y} r="3" fill={color} />)}
-      {[...new Set(labelIndexes)].map((index) => {
-        const point = coords[index]
-        return (
-          <text
-            key={point.day}
-            x={point.x}
-            y={height - 8}
-            textAnchor={index === 0 ? 'start' : index === points.length - 1 ? 'end' : 'middle'}
-            className="fill-ink-faint text-[11px] dark:fill-night-soft"
-          >
-            {formatDay(point.day)}
-          </text>
-        )
+      {[...tickIndexes].map((index) => {
+        const { day, x } = coords[index]
+        const showMonth = coords.length > 7 || index === lastIndex || (index > 0 && day.endsWith('-01'))
+        return <text key={day} x={x} y={bottom + 27} textAnchor="middle">
+          {showMonth ? shortDate.format(new Date(`${day}T00:00:00Z`)) : Number(day.slice(-2))}
+        </text>
       })}
     </svg>
   )

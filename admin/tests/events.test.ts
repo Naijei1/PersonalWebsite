@@ -72,7 +72,7 @@ test('empty storage reports zeros and unavailable uniques', () => {
   assert.equal(overview.demo, false)
   assert.equal(overview.coverage.source, 'store')
   assert.match(overview.coverage.note, /No events are stored/)
-  assert.equal(overview.trend.length, 28)
+  assert.equal(overview.trend.length, 7)
 })
 
 test('uniques are summed per day and gnarly is not double counted', () => {

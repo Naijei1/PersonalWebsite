@@ -1,4 +1,5 @@
 import { isAbsolute } from 'node:path'
+import type { SummaryConfig } from './summary.js'
 
 export const GOATCOUNTER_SITES = [
   { key: 'naijei', label: 'naijei.com', code: 'naijei', host: 'naijei.com' },
@@ -16,6 +17,7 @@ export type AppConfig = {
   googleClientSecret: string | null
   sessionSecret: string | null
   goatcounterToken: string | null
+  bedrockSummary: SummaryConfig | null
   ingestKey: string | null
   visitorSalt: string | null
   demo: 'off' | 'demo' | 'empty'
@@ -72,6 +74,10 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     googleClientSecret,
     sessionSecret,
     goatcounterToken: present(env.GOATCOUNTER_API_TOKEN),
+    bedrockSummary: env.BEDROCK_SUMMARY === '1' ? {
+      model: present(env.BEDROCK_SUMMARY_MODEL) ?? undefined,
+      region: present(env.AWS_REGION) ?? undefined,
+    } : null,
     ingestKey,
     visitorSalt,
     demo,
