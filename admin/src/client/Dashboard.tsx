@@ -1,4 +1,4 @@
-import { useId, useState, type CSSProperties } from 'react'
+import { useId, useState, type CSSProperties, type ReactNode } from 'react'
 import { daysBetween, MAX_RANGE_DAYS } from '../shared/range.js'
 import { TRACKING_STARTED, type Ranking, type VisitorError, type VisitorReport } from '../shared/visitors.js'
 import Chart from './Chart'
@@ -80,9 +80,16 @@ function Report({ report, site, siteLabel, range, days, weekly }: {
   report: VisitorReport | null; site: string; siteLabel: string; range: Range; days: number; weekly: boolean
 }) {
   if (!report) return <p className="analytics-note" role="status">Loading visitors…</p>
+  const locations = <RankingTable title="Where they were" label="Place"
+    countLabel={report.cityLocations ? 'Pageviews' : 'Visitors'}
+    rows={report.cityLocations ?? ('data' in report ? report.data.locations : undefined)}
+    empty="No locations were recorded."
+    hint={<>Locations are estimates. A VPN or mobile carrier can make the location inaccurate.
+      {report.cityLocations && <> <a className="underline" href="https://db-ip.com">IP Geolocation by DB-IP</a></>}
+    </>} />
   if (!('data' in report)) {
     const [title, text] = errors[report.status]
-    return <Notice title={title} text={text} />
+    return <><Notice title={title} text={text} />{report.cityLocations && locations}</>
   }
   const { data } = report
   const empty = data.visitors === 0
@@ -119,15 +126,17 @@ function Report({ report, site, siteLabel, range, days, weekly }: {
           <RankingTable title="Pages they opened" label="Page" rows={data.pages} empty="No pages were recorded." />
           <RankingTable title="How they arrived" label="Source" rows={data.referrers} empty="No sources were recorded."
             hint="Direct / unknown includes typed addresses, bookmarks, and apps that hide the referrer." />
-          <RankingTable title="Where they were" label="Place" rows={data.locations} empty="No locations were recorded."
-            hint="GoatCounter estimates states and countries from visitors’ IP addresses. It doesn’t show cities. A VPN or mobile carrier can make the location inaccurate." />
+          {locations}
         </div>
       </>}
+      {empty && report.cityLocations && locations}
     </>
   )
 }
 
-function RankingTable({ title, label, rows, empty, hint }: { title: string; label: string; rows?: Ranking; empty: string; hint?: string }) {
+function RankingTable({ title, label, countLabel = 'Visitors', rows, empty, hint }: {
+  title: string; label: string; countLabel?: string; rows?: Ranking; empty: string; hint?: ReactNode
+}) {
   const id = useId()
   const max = Math.max(1, ...(rows ?? []).map((row) => row.count))
   return (
@@ -135,7 +144,7 @@ function RankingTable({ title, label, rows, empty, hint }: { title: string; labe
       <h2 id={id}>{title}</h2>
       {rows?.length ? (
         <table className="analytics-ranking" aria-labelledby={id}>
-          <thead><tr><th scope="col">{label}</th><th scope="col">Visitors</th></tr></thead>
+          <thead><tr><th scope="col">{label}</th><th scope="col">{countLabel}</th></tr></thead>
           <tbody>{rows.map((row, index) => (
             <tr key={`${row.label}-${index}`} style={{ '--bar': `${100 * row.count / max}%` } as CSSProperties}>
               <th scope="row">{row.label}</th><td>{number.format(row.count)}</td>

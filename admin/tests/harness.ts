@@ -77,11 +77,13 @@ export async function withServer(
     provider?: IdentityProvider
     now?: () => Date
     collectPerMinute?: number
+    cityPerMinute?: number
+    cityLookup?: CreateAppOptions['cityLookup']
     goatcounterFetch?: typeof fetch
     bedrockConverse?: CreateAppOptions['bedrockConverse']
     hostingQuery?: MetricQuerier
   },
-  fn: (ctx: { base: string; origin: string; config: AppConfig }) => Promise<void>,
+  fn: (ctx: { base: string; origin: string; config: AppConfig; dataFile: string }) => Promise<void>,
 ): Promise<void> {
   const dir = mkdtempSync(join(tmpdir(), 'naijei-admin-'))
   const config = options.config ?? testConfig()
@@ -90,6 +92,8 @@ export async function withServer(
     dataFile: join(dir, 'events.ndjson'),
     now: options.now ?? (() => new Date('2026-11-08T15:00:00.000Z')),
     collectPerMinute: options.collectPerMinute,
+    cityPerMinute: options.cityPerMinute,
+    cityLookup: options.cityLookup,
     goatcounterFetch: options.goatcounterFetch,
     bedrockConverse: options.bedrockConverse,
     ...(options.hostingQuery ? { hostingQuery: options.hostingQuery } : {}),
@@ -101,7 +105,7 @@ export async function withServer(
   })
   const address = server.address() as AddressInfo
   try {
-    await fn({ base: `http://127.0.0.1:${address.port}`, origin: config.appOrigin || ORIGIN, config })
+    await fn({ base: `http://127.0.0.1:${address.port}`, origin: config.appOrigin || ORIGIN, config, dataFile: createOptions.dataFile })
   } finally {
     await new Promise<void>((resolve, reject) => {
       server.close((error) => (error ? reject(error) : resolve()))

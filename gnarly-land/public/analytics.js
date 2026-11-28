@@ -1,5 +1,6 @@
 (() => {
   const { hostname, protocol } = location
+  if (window.__naijeiAnalyticsInstalled) return
   if (protocol !== 'https:' && protocol !== 'http:') return
   const tag = document.currentScript
   const gnarly = tag.hasAttribute('data-gnarly') && ['gnarlynav.com', 'www.gnarlynav.com'].includes(hostname)
@@ -8,6 +9,7 @@
   const missing = tag.hasAttribute('data-404')
   if (missing && /^\/(?:gnarly|gnary)(?:\/|$)/.test(location.pathname)) return
 
+  window.__naijeiAnalyticsInstalled = true
   const code = gnarly ? 'gnarlynav' : 'naijei'
   // Only published, fixed page names may leave the browser. Unknown URLs share a bucket.
   const known = /^\/(?:index\.html|404\.html|(?:downloader|gnarly-land|paxos|demo)(?:\/(?:index\.html)?)?)?$/
@@ -25,6 +27,18 @@
     const path = missing ? '/404.html' : known.test(location.pathname) ? location.pathname : '/other'
     if (path === previous) return
     previous = path
+    if (protocol === 'https:' && navigator.doNotTrack !== '1' && window.doNotTrack !== '1'
+      && navigator.globalPrivacyControl !== true && typeof fetch === 'function') {
+      fetch('https://admin.naijei.com/api/city', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path }),
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        keepalive: true,
+        priority: 'low',
+      }).catch(() => {})
+    }
     pending.push({ path, title: gnarly ? 'Gnarly' : 'naijei.com', event: false, referrer: referrer() })
     flush()
   }
