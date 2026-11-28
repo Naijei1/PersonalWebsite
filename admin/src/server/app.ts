@@ -8,7 +8,8 @@ import { looksLikeBot, validateEvent } from '../shared/events.js'
 import { SITES, siteById } from '../shared/inventory.js'
 import { aggregate, demoOverview, emptyOverview, type Overview } from '../shared/overview.js'
 import { addDays, parseRange, utcDay } from '../shared/range.js'
-import { createGoatCounter, fixtureVisitors } from './goatcounter.js'
+import { combineVisitors, createGoatCounter, fixtureVisitors } from './goatcounter.js'
+import { createVisitorSummary, type Converse } from './summary.js'
 import { GOATCOUNTER_SITES, type AppConfig } from './config.js'
 import { GoogleIdentityProvider, type IdentityProvider } from './google.js'
 import { loadHosting, type HostingCache, type MetricQuerier } from './hosting.js'
@@ -23,6 +24,7 @@ export type CreateAppOptions = {
   now?: () => Date
   collectPerMinute?: number
   goatcounterFetch?: typeof fetch
+  bedrockConverse?: Converse
   hostingQuery?: MetricQuerier
 }
 
@@ -40,6 +42,7 @@ export function createApp(options: CreateAppOptions): express.Express {
   const store = EventStore.open(options.dataFile)
   if (config.retentionDays) store.prune(addDays(utcDay(now()), -config.retentionDays))
   const loadVisitors = createGoatCounter(config.goatcounterToken, options.goatcounterFetch, () => now().getTime())
+  const summarize = createVisitorSummary(config.bedrockSummary, options.bedrockConverse, () => now().getTime())
   const hostingCache: HostingCache = new Map()
   const provider =
     options.provider ??
@@ -142,17 +145,19 @@ export function createApp(options: CreateAppOptions): express.Express {
 
   app.get('/api/goatcounter', asyncRoute(async (req, res) => {
     if (!(await guardData(req, res, config))) return
-    const filters = parseFilters(req, now)
+    const filters = parseFilters(req, now, 'naijei')
     if ('error' in filters) {
       res.status(400).json(filters)
       return
     }
-    const site = GOATCOUNTER_SITES.find((item) => item.key === filters.site)
-    if (!site) {
-      res.status(400).json({ error: 'bad-site' })
-      return
-    }
-    res.json(config.demo === 'off' ? await loadVisitors(site, filters.range) : fixtureVisitors(filters.range, config.demo === 'empty'))
+    const sites = GOATCOUNTER_SITES.filter((site) => filters.site === 'all' || site.key === filters.site)
+    const { range } = filters
+    const reports = await Promise.all(sites.map((site) => config.demo === 'off'
+      ? loadVisitors(site, range) : fixtureVisitors(range, config.demo === 'empty' || site.key === 'sql')))
+    const report = filters.site === 'all' ? combineVisitors(sites, reports) : reports[0]
+    const summary = config.demo === 'off' && 'data' in report && !report.incomplete && !report.missingSites
+      ? await summarize(filters.site === 'all' ? 'All sites' : sites[0].host, range, report.data) : undefined
+    res.json(summary ? { ...report, summary } : report)
   }))
 
   app.get('/api/export', asyncRoute(async (req, res) => {
@@ -494,11 +499,11 @@ function toCsv(overview: Overview): string {
   return `${lines.join('\n')}\n`
 }
 
-function parseFilters(req: Request, now: () => Date): { site: string; range: { from: string; to: string } } | { error: string } {
+function parseFilters(req: Request, now: () => Date, defaultSite = 'all'): { site: string; range: { from: string; to: string } } | { error: string } {
   if (Array.isArray(req.query.site) || Array.isArray(req.query.from) || Array.isArray(req.query.to)) {
     return { error: 'bad-date' }
   }
-  const site = typeof req.query.site === 'string' && req.query.site !== '' ? req.query.site : 'all'
+  const site = typeof req.query.site === 'string' && req.query.site !== '' ? req.query.site : defaultSite
   if (site !== 'all' && !siteById(site)) return { error: 'bad-site' }
   const range = parseRange(
     typeof req.query.from === 'string' ? req.query.from : undefined,

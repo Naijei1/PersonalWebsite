@@ -38,7 +38,30 @@ sudo systemctl restart naijei-admin.service
 sudo systemctl is-active naijei-admin.service
 ```
 
-The signed-in dashboard reads the new token on startup. Select a site under Visitors to check its statistics access.
+The signed-in dashboard reads the new token on startup. Select a site in the header to check its statistics access.
+
+## Bedrock visitor summary
+
+Set these in the admin server environment to enable server-side Amazon Bedrock Converse:
+
+```dotenv
+BEDROCK_SUMMARY=1
+AWS_REGION=us-east-1
+BEDROCK_SUMMARY_MODEL=us.amazon.nova-lite-v1:0
+```
+
+Only `BEDROCK_SUMMARY=1` is required for opt-in. The other two values shown are the defaults. The AWS SDK for JavaScript v3 uses the default credential chain. Give the Lightsail host a role whose credentials are available to that chain. The browser receives summary text and visitor counts.
+
+The role needs `bedrock:InvokeModel` for the model and the inference profile. Example resource ARNs for the default profile:
+
+```text
+arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-lite-v1:0
+arn:aws:bedrock:us-east-1:ACCOUNT:inference-profile/us.amazon.nova-lite-v1:0
+```
+
+Keep `ACCOUNT` as a placeholder in this document. Use the actual account ID in the host’s policy. The US cross-region profile also needs `bedrock:InvokeModel` on the Nova Lite foundation model in each destination region listed by that profile. Follow the same foundation-model ARN pattern with the corresponding region. Keep the policy scoped to the selected profile and its backing models.
+
+The server caches each site and range summary for an hour. The request contains aggregate counts and sanitized labels. It groups arbitrary page paths and referrers under generic labels. If Bedrock cannot produce a summary, the dashboard shows the available GoatCounter report.
 
 ## Hosting request metrics
 

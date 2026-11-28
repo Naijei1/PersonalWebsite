@@ -78,6 +78,7 @@ export async function withServer(
     now?: () => Date
     collectPerMinute?: number
     goatcounterFetch?: typeof fetch
+    bedrockConverse?: CreateAppOptions['bedrockConverse']
     hostingQuery?: MetricQuerier
   },
   fn: (ctx: { base: string; origin: string; config: AppConfig }) => Promise<void>,
@@ -90,6 +91,7 @@ export async function withServer(
     now: options.now ?? (() => new Date('2026-11-08T15:00:00.000Z')),
     collectPerMinute: options.collectPerMinute,
     goatcounterFetch: options.goatcounterFetch,
+    bedrockConverse: options.bedrockConverse,
     ...(options.hostingQuery ? { hostingQuery: options.hostingQuery } : {}),
   }
   if (options.provider) createOptions.provider = options.provider
