@@ -14,8 +14,8 @@ type Row = Place & { site: string; path: string; day: string }
 const KNOWN_PATH = /^\/(?:index\.html|404\.html|(?:downloader|gnarly-land|paxos|demo)(?:\/(?:index\.html)?)?)?$/
 const ORIGINS = new Map<string, string>(SITES.flatMap((site) => site.hosts.map((host) => [`https://${host}`, site.id] as const)))
 
-function bucketPath(path: string): string {
-  return KNOWN_PATH.test(path) ? path : '/other'
+function bucketPath(path: string, site: string): string {
+  return site === 'naijei' || site === 'gnarly' ? (KNOWN_PATH.test(path) ? path : '/other') : path
 }
 
 class CityStore {
@@ -31,7 +31,7 @@ class CityStore {
           if (typeof site === 'string' && siteById(site) && typeof path === 'string' && cleanPath(path)
             && typeof day === 'string' && validDay(day) && typeof city === 'string'
             && typeof region === 'string' && typeof country === 'string') {
-            this.rows.push({ site, path: bucketPath(path), day, city, region, country })
+            this.rows.push({ site, path: bucketPath(path, site), day, city, region, country })
           }
         } catch {
           // Skip incomplete or unreadable rows.
@@ -120,7 +120,7 @@ export function createCityBeacon(options: {
       || /prefetch|prerender/i.test(`${req.get('sec-purpose') ?? ''} ${req.get('purpose') ?? ''}`)) {
       return res.status(204).end()
     }
-    if (!limit.allow(req.socket.remoteAddress || 'unknown')) return res.status(429).end()
+    if (!limit.allow(clientIp(req, config.cityTrustLocalProxy) || req.socket.remoteAddress || 'unknown')) return res.status(429).end()
     if (!lookup) return res.status(204).end()
     next()
   }, express.json({ limit: '1kb', inflate: false }), (req, res) => {
@@ -130,7 +130,7 @@ export function createCityBeacon(options: {
       const place = locate(req)
       if (place) {
         const { city, region, country } = place
-        if (city || region || country) store.append({ site: res.locals.site, path: bucketPath(path), day: utcDay(now()), city, region, country })
+        if (city || region || country) store.append({ site: res.locals.site, path: bucketPath(path, res.locals.site), day: utcDay(now()), city, region, country })
       }
     } catch {
       // DB and storage failures still receive an empty response. Errors can contain request data.

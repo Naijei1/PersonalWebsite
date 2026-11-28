@@ -93,7 +93,7 @@ Bind a public interface with `HOST=0.0.0.0` only behind TLS. Leave the default `
 
 - Sign-in depends on Google and on the session secret. A leaked secret can forge a cookie.
 - The ingest key becomes public once a site embeds it. Treat it as a write-only quota key and rotate it by changing the env and the snippet together.
-- Rate limits are per process and per immediate peer address. The city beacon can accept a Caddy-supplied address from loopback only. Express leaves `X-Forwarded-For` untrusted.
+- Rate limits are per process and per immediate peer address, except the city beacon, which limits each resolved client address when the Caddy loopback header is present. Express leaves `X-Forwarded-For` untrusted.
 - CSRF protection for the admin API is SameSite=Lax plus an Origin or `Sec-Fetch-Site` check. The OAuth callback relies on state and PKCE because Google’s redirect is cross-site.
 - Bot and duplicate handling is best-effort.
 - There is no audit log of rejected emails, on purpose.

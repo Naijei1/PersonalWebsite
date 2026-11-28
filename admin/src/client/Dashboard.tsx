@@ -80,7 +80,7 @@ function Report({ report, site, siteLabel, range, days, weekly }: {
   report: VisitorReport | null; site: string; siteLabel: string; range: Range; days: number; weekly: boolean
 }) {
   if (!report) return <p className="analytics-note" role="status">Loading visitors…</p>
-  const locations = <RankingTable title="Where they were" label="Place"
+  const locations = <RankingTable title="Where they were" label={report.cityLocations ? "Approximate city" : "Place"}
     countLabel={report.cityLocations ? 'Pageviews' : 'Visitors'}
     rows={report.cityLocations ?? ('data' in report ? report.data.locations : undefined)}
     empty="No locations were recorded."

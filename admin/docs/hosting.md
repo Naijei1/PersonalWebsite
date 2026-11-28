@@ -69,7 +69,7 @@ admin.naijei.com {
 }
 ```
 
-Keep Node’s port closed to external traffic. The beacon reads `X-City-Client-IP` only when explicitly enabled and the immediate peer is `127.0.0.1`, `::1`, or IPv4-mapped `127.0.0.1`. Express ignores `X-Forwarded-For`. Caddy’s `{remote_host}` is the address connected to Caddy, so this recipe assumes Caddy receives visitor connections directly. The 120-request-per-minute limit applies to the immediate peer, so traffic through Caddy shares that budget.
+Keep Node’s port closed to external traffic. The beacon reads `X-City-Client-IP` only when explicitly enabled and the immediate peer is `127.0.0.1`, `::1`, or IPv4-mapped `127.0.0.1`. Express ignores `X-Forwarded-For`. Caddy’s `{remote_host}` is the address connected to Caddy, so this recipe assumes Caddy receives visitor connections directly. The 120-request-per-minute limit applies to each resolved client address when this header is accepted, or to the immediate peer otherwise.
 
 Keep Caddy access logging off for this virtual host and keep request debug logging off. Caddy can attach request metadata to proxy error logs. On this Lightsail instance, merge the following into the global options block to keep those errors out of the runtime log:
 

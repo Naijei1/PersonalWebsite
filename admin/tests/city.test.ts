@@ -52,7 +52,7 @@ test('city CORS accepts only the seven first-party origins, without credentials'
   })
 })
 
-test('city collection skips privacy signals and bots, and shares a limit per immediate peer', async () => {
+test('city collection skips privacy signals and bots, and limits each resolved client address', async () => {
   let calls = 0
   let now = Date.parse('2026-11-27T15:00:00Z')
   await withServer({ config: testConfig(proxy), cityPerMinute: 1, now: () => new Date(now), cityLookup: () => { calls++; return place } }, async ({ base, dataFile }) => {
@@ -62,11 +62,12 @@ test('city collection skips privacy signals and bots, and shares a limit per imm
     assert.equal(calls, 0)
     assert.equal(existsSync(`${dataFile}.city.ndjson`), false)
     await empty(await beacon(base))
-    await empty(await beacon(base, { 'x-city-client-ip': '203.0.113.86', origin: 'https://gnarlynav.com' }), 429)
-    assert.equal(calls, 1)
+    await empty(await beacon(base), 429)
+    await empty(await beacon(base, { 'x-city-client-ip': '203.0.113.86', origin: 'https://flashcards.naijei.com' }))
+    assert.equal(calls, 2)
     now += 60_000
     await empty(await beacon(base))
-    assert.equal(calls, 2)
+    assert.equal(calls, 3)
   })
 })
 
@@ -134,6 +135,20 @@ test('the city store keeps only six fields, and only the owner sees city ranking
       assert.equal(fallback.cityLocations, undefined)
       assert.deepEqual(fallback.data.locations, [{ label: 'New York, United States', count: 6 }])
     }
+  })
+})
+
+test('city paths from other sites stay published routes, not the naijei bucket', async () => {
+  await withServer({ config: testConfig(proxy), cityLookup: () => place }, async ({ base, dataFile }) => {
+    await empty(await beacon(base, { origin: 'https://flashcards.naijei.com' }, { path: '/skills/verbs' }))
+    await empty(await beacon(base, { origin: 'https://voter.naijei.com' }, { path: '/privacy' }))
+    await empty(await beacon(base, { origin: 'https://sql.naijei.com' }, { path: '/stage-1' }))
+    const rows = readFileSync(`${dataFile}.city.ndjson`, 'utf8').trim().split('\n').map((line) => JSON.parse(line))
+    assert.deepEqual(rows.map((row) => [row.site, row.path]), [
+      ['flashcards', '/skills/verbs'],
+      ['voter', '/privacy'],
+      ['sql', '/stage-1'],
+    ])
   })
 })
 
