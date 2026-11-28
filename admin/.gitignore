@@ -3,3 +3,8 @@ dist/
 data/
 .env
 *.local
+*.mmdb
+*.mmdb.gz
+*.mmdb.download.*/
+*.city.ndjson
+*.city.ndjson.tmp

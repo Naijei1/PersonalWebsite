@@ -4,9 +4,10 @@ import { test } from 'node:test'
 import { runInNewContext } from 'node:vm'
 
 const source = readFileSync(new URL('../public/analytics.js', import.meta.url), 'utf8')
-function browser(url, tags = ['data-gnarly']) {
+const portfolioSource = readFileSync(new URL('../../public/analytics.js', import.meta.url), 'utf8')
+function browser(url, tags = ['data-gnarly'], navigator = {}, script = source) {
   const location = new URL(url)
-  const scripts = [], hits = []
+  const scripts = [], hits = [], beacons = []
   const window = new EventTarget()
   const history = { pushState() {}, replaceState() {} }
   const document = {
@@ -14,12 +15,17 @@ function browser(url, tags = ['data-gnarly']) {
     createElement: () => ({ dataset: {} }), head: { append: (script) => scripts.push(script) },
     title: 'Private name', referrer: 'https://example.org/secret?name=private',
   }
-  runInNewContext(source, { window, history, location, document, URL })
+  const fetch = (url, options) => {
+    beacons.push({ url, options })
+    return Promise.reject(new Error('Offline'))
+  }
+  const install = () => runInNewContext(script, { window, history, location, document, navigator, fetch, URL })
+  install()
   function ready() {
     window.goatcounter.count = (hit) => hits.push({ ...hit })
     scripts[0].onload()
   }
-  return { scripts, hits, window, history, location, ready }
+  return { scripts, hits, beacons, window, history, location, ready, install }
 }
 
 test('loads count.js only for a production site and selects the code at runtime', () => {
@@ -60,4 +66,37 @@ test('queues path changes, deduplicates adjacent paths, and groups unrecognized 
   }
   assert.deepEqual(b.hits.map((hit) => hit.path), ['/', '/downloader/', '/other', '/'])
   assert.ok(b.hits.every((hit) => hit.title === 'naijei.com' && hit.referrer === 'https://example.org'))
+})
+
+for (const [name, script] of [['portfolio', portfolioSource], ['Gnarly', source]]) {
+  test(`${name} posts a sanitized city beacon once per pageview and honors DNT and GPC`, () => {
+    const b = browser('https://naijei.com/gnarly-land/?secret=token#hash', [], {}, script)
+    b.install()
+    b.window.dispatchEvent(new Event('hashchange'))
+    assert.equal(b.beacons.length, 1)
+    const [{ url, options }] = b.beacons
+    assert.equal(url, 'https://admin.naijei.com/api/city')
+    assert.equal(options.body, '{"path":"/gnarly-land/"}')
+    assert.equal(options.method, 'POST')
+    assert.equal(options.headers['Content-Type'], 'application/json')
+    assert.equal(options.credentials, 'omit')
+    assert.equal(options.referrerPolicy, 'no-referrer')
+    assert.equal(options.keepalive, true)
+    b.location.pathname = '/account/email@example.com'
+    b.history.pushState()
+    b.history.replaceState()
+    assert.deepEqual(b.beacons.map((beacon) => beacon.options.body), ['{"path":"/gnarly-land/"}', '{"path":"/other"}'])
+    for (const navigator of [{ doNotTrack: '1' }, { globalPrivacyControl: true }]) {
+      assert.deepEqual(browser('https://naijei.com/', [], navigator, script).beacons, [])
+    }
+    for (const url of ['https://localhost/', 'file:///index.html', 'http://naijei.com/']) {
+      assert.deepEqual(browser(url, [], {}, script).beacons, [])
+    }
+  })
+}
+
+test('Gnarly tag can post from gnarlynav.com with the existing hostname branch', () => {
+  const b = browser('https://www.gnarlynav.com/')
+  assert.equal(b.beacons[0].options.body, '{"path":"/"}')
+  assert.deepEqual(browser('https://gnarlynav.com/', []).beacons, [])
 })

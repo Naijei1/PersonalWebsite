@@ -13,6 +13,8 @@ import { createVisitorSummary, type Converse } from './summary.js'
 import { GOATCOUNTER_SITES, type AppConfig } from './config.js'
 import { GoogleIdentityProvider, type IdentityProvider } from './google.js'
 import { loadHosting, type HostingCache, type MetricQuerier } from './hosting.js'
+import { createCityBeacon } from './city.js'
+import type { CityLookup } from './city-db.js'
 import { RateLimiter } from './limit.js'
 import { adminSession, newTxn, oauthSession } from './session.js'
 import { EventStore, keyHash, type NewEvent } from './store.js'
@@ -23,6 +25,8 @@ export type CreateAppOptions = {
   provider?: IdentityProvider
   now?: () => Date
   collectPerMinute?: number
+  cityPerMinute?: number
+  cityLookup?: CityLookup
   goatcounterFetch?: typeof fetch
   bedrockConverse?: Converse
   hostingQuery?: MetricQuerier
@@ -41,6 +45,13 @@ export function createApp(options: CreateAppOptions): express.Express {
   const now = options.now ?? (() => new Date())
   const store = EventStore.open(options.dataFile)
   if (config.retentionDays) store.prune(addDays(utcDay(now()), -config.retentionDays))
+  const city = createCityBeacon({
+    config,
+    now,
+    file: `${options.dataFile}.city.ndjson`,
+    perMinute: options.cityPerMinute,
+    lookup: options.cityLookup,
+  })
   const loadVisitors = createGoatCounter(config.goatcounterToken, options.goatcounterFetch, () => now().getTime())
   const summarize = createVisitorSummary(config.bedrockSummary, options.bedrockConverse, () => now().getTime())
   const hostingCache: HostingCache = new Map()
@@ -85,6 +96,8 @@ export function createApp(options: CreateAppOptions): express.Express {
     res.set('Cache-Control', 'no-store')
     next()
   })
+
+  app.use('/api/city', city.router)
 
   app.get('/api/session', asyncRoute(async (req, res) => {
     const preview = config.demo
@@ -157,7 +170,12 @@ export function createApp(options: CreateAppOptions): express.Express {
     const report = filters.site === 'all' ? combineVisitors(sites, reports) : reports[0]
     const summary = config.demo === 'off' && 'data' in report && !report.incomplete && !report.missingSites
       ? await summarize(filters.site === 'all' ? 'All sites' : sites[0].host, range, report.data) : undefined
-    res.json(summary ? { ...report, summary } : report)
+    const cityLocations = config.demo === 'off' ? city.rank(filters.site, range)
+      : config.demo === 'demo' && 'data' in report && report.data.visitors > 0 ? [
+        { label: 'Ithaca, New York, United States', count: 5 },
+        { label: 'San Francisco, California, United States', count: 3 },
+      ] : []
+    res.json({ ...report, ...(summary ? { summary } : {}), ...(cityLocations.length ? { cityLocations } : {}) })
   }))
 
   app.get('/api/export', asyncRoute(async (req, res) => {

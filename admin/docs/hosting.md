@@ -14,7 +14,7 @@ Budget a few dollars a month for the smallest always-on machine and about the ho
 ## What the process needs
 
 - TLS for `https://admin.naijei.com`
-- `HOST=0.0.0.0` only behind that TLS. Local runs stay on `127.0.0.1`
+- `HOST=127.0.0.1` when Caddy and Node run on the same machine
 - `DATA_FILE` as an absolute path on the persistent disk, for example `/var/lib/naijei-admin/events.ndjson`
 - `RETENTION_DAYS` optional, default 400, allowed range 30–800. Older UTC days are removed at startup
 - Secrets in the host secret store or a root-only environment file: `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, and later `INGEST_KEY` and `VISITOR_HASH_SALT`
@@ -39,6 +39,49 @@ sudo systemctl is-active naijei-admin.service
 ```
 
 The signed-in dashboard reads the new token on startup. Select a site in the header to check its statistics access.
+
+## City beacon on Lightsail
+
+Use DB-IP IP to City Lite (GeoIP2-compatible MMDB). Set the following in the same service environment file as `DATA_FILE`:
+
+```dotenv
+HOST=127.0.0.1
+CITY_TRUST_LOCAL_PROXY=1
+CITY_DB_PATH=/var/lib/naijei-admin/dbip-city-lite.mmdb
+```
+
+From the deployed `admin/` directory, with Node 22 on `PATH`, run the downloader as a user who can write the destination directory. The Node service user needs read access to the resulting file.
+
+```sh
+CITY_DB_PATH=/var/lib/naijei-admin/dbip-city-lite.mmdb ./scripts/download-city-db.sh
+sudo systemctl restart naijei-admin.service
+```
+
+Rerun monthly. The download is a current-month `.mmdb.gz` from `https://download.db-ip.com/free/`, with a previous-month fallback. The database is about 121 MB uncompressed. Store it on the persistent disk and keep it out of Git. An unset or unreadable database leaves the beacon as a quiet no-op. `${DATA_FILE}.city.ndjson` contains the city pageviews and follows `RETENTION_DAYS`. The file is pruned at startup and on the first accepted write of a new UTC day.
+
+Put Caddy directly in front of the loopback listener. Set the upstream header unconditionally so Caddy replaces any client-supplied value:
+
+```caddyfile
+admin.naijei.com {
+    reverse_proxy 127.0.0.1:8787 {
+        header_up X-City-Client-IP {remote_host}
+    }
+}
+```
+
+Keep Node’s port closed to external traffic. The beacon reads `X-City-Client-IP` only when explicitly enabled and the immediate peer is `127.0.0.1`, `::1`, or IPv4-mapped `127.0.0.1`. Express ignores `X-Forwarded-For`. Caddy’s `{remote_host}` is the address connected to Caddy, so this recipe assumes Caddy receives visitor connections directly. The 120-request-per-minute limit applies to each resolved client address when this header is accepted, or to the immediate peer otherwise.
+
+Keep Caddy access logging off for this virtual host and keep request debug logging off. Caddy can attach request metadata to proxy error logs. On this Lightsail instance, merge the following into the global options block to keep those errors out of the runtime log:
+
+```caddyfile
+{
+    log default {
+        exclude http.log.error
+    }
+}
+```
+
+The data is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Keep the [IP Geolocation by DB-IP](https://db-ip.com) link beside the city list and on the public privacy page. Add the same attribution link to any additional page that uses the results.
 
 ## Bedrock visitor summary
 

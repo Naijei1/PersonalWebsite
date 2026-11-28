@@ -23,6 +23,8 @@ export type AppConfig = {
   demo: 'off' | 'demo' | 'empty'
   authReady: boolean
   dataFile: string | null
+  cityDbPath: string | null
+  cityTrustLocalProxy: boolean
   retentionDays: number | null
   hosting: 'off' | 'on' | 'misconfigured'
   rejected: { ingestKey: boolean; visitorSalt: boolean; retention: boolean }
@@ -64,6 +66,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   const port = Number(env.PORT || 8787)
   const dataCandidate = present(env.DATA_FILE)
   const dataFile = dataCandidate && isAbsolute(dataCandidate) ? dataCandidate : null
+  const cityDbCandidate = present(env.CITY_DB_PATH)
   const retention = retentionDays(env.RETENTION_DAYS)
   const hosting = hostingMode(env)
   return {
@@ -83,6 +86,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     demo,
     authReady: Boolean(appOrigin && googleClientId && googleClientSecret && sessionSecret),
     dataFile,
+    cityDbPath: cityDbCandidate && isAbsolute(cityDbCandidate) ? cityDbCandidate : null,
+    cityTrustLocalProxy: env.CITY_TRUST_LOCAL_PROXY === '1',
     retentionDays: retention.days,
     hosting,
     rejected: {

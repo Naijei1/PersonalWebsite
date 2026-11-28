@@ -8,6 +8,7 @@ export type VisitorData = {
 } & Partial<Record<Breakdown, Ranking>>
 
 export type VisitorError = 'not-configured' | 'unauthorized' | 'rate-limited' | 'unavailable'
-export type VisitorReport =
+export type VisitorReport = (
   | { status: 'ok' | 'stale'; data: VisitorData; incomplete?: boolean; missingSites?: string[]; summary?: string }
   | { status: VisitorError }
+) & { cityLocations?: Ranking }
