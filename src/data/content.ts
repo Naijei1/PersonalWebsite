@@ -61,7 +61,7 @@ export const experience: Experience[] = [
     current: true,
     bullets: [
       'Run AWS model-training infrastructure for 6 teams: compute budgets, IAM access, and parallel job scheduling.',
-      'Leading a team of 6 (co-lead Monisha Bommu) building a fault-tolerant multiplayer Snake.',
+      'Led a team of 6 (co-lead Monisha Bommu) building FTM Snake, a fault-tolerant multiplayer Snake game that uses Multi-Paxos to keep running when servers fail.',
       'Taught computer vision and distributed training to 30+ students in workshops and an INFO 1998 guest lecture.',
     ],
     tags: ['Backend', 'AWS', 'Distributed Training', 'Teaching'],
@@ -151,19 +151,23 @@ export const featured: Featured[] = [
   {
     id: 'snake',
     name: 'FTM Snake',
-    kicker: 'Cornell Data Science · Team lead · Sep 2026 – Present',
-    status: 'In progress',
+    kicker: 'Cornell Data Science · Team lead · Sep–Dec 2026',
     summary:
-      'Authoritative Rust server + TS/WebSocket clients for 4+ LAN players with heartbeat-based failover.',
+      'A multiplayer Snake game where Multi-Paxos decides every move across simulated computers, and play continues while players destroy them.',
     idea: 'Four voxel snakes chase an apple until the leader server crashes and another machine takes over.',
     hideIdea: true,
     bullets: [
-      'Leading a team of 6 with co-lead Monisha Bommu.',
-      'Phase 0 (local 2-player) done; Phase 1 (4+ player LAN) in progress; Phase 2 TBD.',
+      'Led a team of 6 with co-lead Monisha Bommu, building a Rust (Axum, Tokio) server and a TypeScript client connected over WebSockets.',
+      'Multi-Paxos commits every 100 ms tick across 5 simulated computers. If saboteurs destroy the leader, another computer takes over within a few hundred milliseconds without losing inputs.',
+      'A live cluster panel shows each computer’s role, ballot, log, and Paxos messages.',
+      'Client-side prediction cut the median delay from key press to visible turn from about 146 ms to 66 ms on a jittery connection.',
     ],
-    tags: ['Rust', 'Macroquad', 'TypeScript', 'WebSockets'],
+    tags: ['Rust', 'Axum', 'Tokio', 'TypeScript', 'WebSockets', 'Multi-Paxos'],
     accent: '#34A853',
-    links: [{ label: 'Code', href: 'https://github.com/CornellDataScience/FTM-Snake' }],
+    links: [
+      { label: 'Live demo', href: 'https://cornelldata.science/snake' },
+      { label: 'Code', href: 'https://github.com/CornellDataScience/FTM-Snake' },
+    ],
   },
   {
     id: 'gnarly',
