@@ -11,7 +11,7 @@ export const profile = {
   photo: asset('naijei.webp'),
   location: 'Ithaca & Rochester, NY',
   email: 'nj277@cornell.edu',
-  now: ['TA for CS 2110', 'Tech lead @ Cornell Data Science'],
+  now: ['Leading FTM Snake', 'TA for CS 2110', 'Tech lead @ Cornell Data Science'],
 }
 
 export type Link = { label: string; href: string; handle: string }
