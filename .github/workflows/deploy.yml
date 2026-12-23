@@ -13,9 +13,11 @@ on:
   # Contents: Read and write on PersonalWebsite. This repo's GITHUB_TOKEN
   # cannot send that event from the other repository. No secret is added
   # in this workflow.
+  # A push on Naijei1/greece-china-pos can redeploy this site the same way
+  # with event_type "greece-china-pos".
   # schedule and repository_dispatch run only after this file is on main.
   repository_dispatch:
-    types: [paxos-playground]
+    types: [paxos-playground, greece-china-pos]
   # No-token fallback: rebuild from paxos-playground main once a day.
   schedule:
     - cron: "17 6 * * *"
@@ -88,6 +90,41 @@ jobs:
 
       - name: Mount Gnarly landing page at /gnarly-land
         run: bash scripts/mount-gnarly-land.sh gnarly-land/dist dist/gnarly-land
+
+      # Staff POS lives in the private repo Naijei1/greece-china-pos.
+      # It is unlisted: /pos redirects to /POS/, and robots.txt disallows both.
+      - name: Check POS_REPO_TOKEN
+        env:
+          POS_REPO_TOKEN: ${{ secrets.POS_REPO_TOKEN }}
+        run: |
+          if [ -z "$POS_REPO_TOKEN" ]; then
+            echo "::error::POS_REPO_TOKEN is not set. Add a repository secret named POS_REPO_TOKEN to Naijei1/PersonalWebsite: a fine-grained PAT with Contents: Read on Naijei1/greece-china-pos."
+            exit 1
+          fi
+
+      - name: Checkout Greece China POS
+        uses: actions/checkout@v4
+        with:
+          repository: Naijei1/greece-china-pos
+          ref: main
+          path: greece-china-pos
+          token: ${{ secrets.POS_REPO_TOKEN }}
+
+      - name: Setup Node for Greece China POS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: greece-china-pos/package-lock.json
+
+      - name: Build Greece China POS
+        working-directory: greece-china-pos
+        env:
+          VITE_BASE_PATH: /POS/
+        run: npm ci && npm run build
+
+      - name: Mount Greece China POS at /POS
+        run: bash scripts/mount-pos.sh greece-china-pos/dist dist/POS
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
