@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /POS
+Disallow: /pos
 
 Sitemap: https://naijei.com/sitemap.xml
