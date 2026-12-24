@@ -93,22 +93,13 @@ jobs:
 
       # Staff POS lives in the private repo Naijei1/greece-china-pos.
       # It is unlisted: /pos redirects to /POS/, and robots.txt disallows both.
-      - name: Check POS_REPO_TOKEN
-        env:
-          POS_REPO_TOKEN: ${{ secrets.POS_REPO_TOKEN }}
-        run: |
-          if [ -z "$POS_REPO_TOKEN" ]; then
-            echo "::error::POS_REPO_TOKEN is not set. Add a repository secret named POS_REPO_TOKEN to Naijei1/PersonalWebsite: a fine-grained PAT with Contents: Read on Naijei1/greece-china-pos."
-            exit 1
-          fi
-
       - name: Checkout Greece China POS
         uses: actions/checkout@v4
         with:
           repository: Naijei1/greece-china-pos
           ref: main
           path: greece-china-pos
-          token: ${{ secrets.POS_REPO_TOKEN }}
+          ssh-key: ${{ secrets.POS_DEPLOY_KEY }}
 
       - name: Setup Node for Greece China POS
         uses: actions/setup-node@v4
@@ -121,6 +112,8 @@ jobs:
         working-directory: greece-china-pos
         env:
           VITE_BASE_PATH: /POS/
+          GOOGLE_MAPS_API_KEY: ${{ secrets.POS_GOOGLE_MAPS_API_KEY || secrets.VITE_GOOGLE_MAPS_API_KEY }}
+          VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.POS_GOOGLE_MAPS_API_KEY || secrets.VITE_GOOGLE_MAPS_API_KEY }}
         run: npm ci && npm run build
 
       - name: Mount Greece China POS at /POS
