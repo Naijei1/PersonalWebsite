@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script defer src="/analytics.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NYC Violation-Deadline Lead Feed | DOB/ECB and HPD leads</title>
+  <meta name="description" content="A daily lead feed of NYC DOB/ECB Class 1 and HPD Class C violations with hearing dates, cure deadlines and registered contacts where available. $49/month.">
+  <link rel="canonical" href="https://naijei.com/nyc-violations/">
+  <link rel="icon" type="image/png" href="/favicon.png" sizes="32x32">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="NYC Violation-Deadline Lead Feed">
+  <meta property="og:description" content="DOB/ECB Class 1 and HPD Class C violations with hearing dates, cure deadlines and registered contacts where available.">
+  <meta property="og:url" content="https://naijei.com/nyc-violations/">
+  <meta name="twitter:card" content="summary">
+  <meta name="theme-color" content="#ffffff">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #15181d;
+      --soft: #505762;
+      --rule: #d5d8dd;
+      --navy: #14304d;
+      --navy-dark: #0b1f34;
+      --red: #a1231c;
+      --wash: #f4f5f7;
+      --serif: Charter, "Bitstream Charter", "Iowan Old Style", Cambria, Georgia, serif;
+      --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: #fff;
+      color: var(--ink);
+      font: 400 1rem/1.55 var(--sans);
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    h1, h2, h3, p, dl, dd, ul { margin: 0; padding: 0; }
+    h1, h2, h3 { font-family: var(--serif); font-weight: 700; text-wrap: balance; }
+    a { color: var(--navy); text-underline-offset: 0.2em; }
+    a:hover { color: var(--navy-dark); text-decoration-thickness: 2px; }
+    :focus-visible { outline: 3px solid #2f6fae; outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .wrap { width: min(100% - 2.5rem, 78rem); margin-inline: auto; }
+    .skip { position: absolute; left: 1rem; top: -5rem; z-index: 10; padding: 0.75rem 1rem; background: #fff; border: 1px solid var(--ink); }
+    .skip:focus { top: 0.75rem; }
+
+    .masthead { border-top: 4px solid var(--ink); border-bottom: 1px solid var(--ink); }
+    .masthead .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 4.25rem; }
+    .name { font: 700 1.1875rem/1.2 var(--serif); }
+    .masthead nav { display: flex; gap: 2rem; font-size: 0.9375rem; }
+    .masthead nav a { padding-block: 0.75rem; color: var(--ink); text-decoration: none; }
+    .masthead nav a:hover { text-decoration: underline; }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 3.25rem;
+      padding: 0.75rem 1.5rem;
+      border: 1px solid var(--navy);
+      background: var(--navy);
+      color: #fff;
+      font: 700 1rem/1.25 var(--sans);
+      text-align: center;
+      text-decoration: none;
+    }
+    .button:hover { background: var(--navy-dark); color: #fff; }
+
+    .intro { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 5rem; padding-block: 3.5rem; align-items: center; }
+    h1 { text-wrap: balance; font-size: clamp(2.5rem, 1.7rem + 3vw, 4.35rem); line-height: 1.02; letter-spacing: -0.03em; }
+    .lede { max-width: 41rem; margin-top: 1.5rem; font-size: 1.1875rem; line-height: 1.55; color: #30363f; }
+    .offer { padding: 1.375rem 1.5rem; background: #f5f5f1; border-top: 2px solid var(--navy); }
+    .offer > a:last-child { display: block; text-align: center; }
+    .offer .button { width: 100%; margin-block: 1.25rem 1rem; }
+    .price { font: 700 2.5rem/1 var(--serif); }
+    .price span { font: 400 1rem/1 var(--sans); color: var(--soft); }
+    .plan { margin-bottom: 0.5rem; font-weight: 700; }
+
+    .figures { border-block: 1px solid var(--ink); }
+    .figures dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .figures dl > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 1.5rem 1.75rem 1.5rem; border-left: 1px solid var(--rule); }
+    .figures dl > div:first-child { padding-left: 0; border-left: 0; }
+    .figures dl > div:last-child { padding-right: 0; }
+    .figures dd { font: 700 2.25rem/1.1 var(--serif); }
+    .figures dt { margin-top: 0.5rem; font-size: 0.9375rem; line-height: 1.45; color: var(--soft); }
+    .asof { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; padding-block: 0.625rem; border-bottom: 1px solid var(--rule); font-size: 0.875rem; color: var(--soft); }
+    .asof strong { color: var(--ink); }
+
+    h2 { font-size: clamp(1.625rem, 1.35rem + 1vw, 2.125rem); line-height: 1.15; letter-spacing: -0.01em; }
+    .sample { padding-block: 3rem 3.5rem; }
+    .sample-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5rem 4rem; align-items: end; margin-bottom: 1.5rem; }
+    .sample-head p { max-width: 46rem; margin-top: 0.75rem; color: var(--soft); }
+    .filters { display: flex; gap: 1rem; margin: 0; }
+    .filters label { display: block; margin-bottom: 0.375rem; font-size: 0.875rem; font-weight: 700; }
+    .filters select {
+      width: 100%;
+      min-width: 11rem;
+      height: 2.875rem;
+      padding: 0 2.5rem 0 0.75rem;
+      appearance: none;
+      border: 1px solid #7b828d;
+      border-radius: 0;
+      background: linear-gradient(45deg, transparent 50%, var(--ink) 50%) right 1.125rem center / 0.375rem 0.375rem no-repeat, linear-gradient(-45deg, transparent 50%, var(--ink) 50%) right 0.75rem center / 0.375rem 0.375rem no-repeat, #fff;
+      color: var(--ink);
+      font: 400 1rem/1 var(--sans);
+    }
+    .count { padding-bottom: 0.75rem; font-size: 0.875rem; color: var(--soft); }
+
+    .records { container-type: inline-size; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 0.875rem; line-height: 1.45; }
+    caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    thead th { position: sticky; top: 0; z-index: 1; padding: 0.75rem 1.25rem 0.75rem 0; background: #fff; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); font-size: 0.8125rem; line-height: 1.3; text-align: left; vertical-align: bottom; }
+    tbody th, tbody td { padding: 0.8125rem 1.25rem 0.8125rem 0; border-bottom: 1px solid var(--rule); font-weight: 400; text-align: left; vertical-align: top; overflow-wrap: break-word; }
+    thead th:last-child, tbody td:last-child { padding-right: 0; }
+    tbody tr:hover > * { background: var(--wash); }
+    th:nth-child(1) { width: 11%; }
+    th:nth-child(2) { width: 12%; }
+    th:nth-child(3) { width: 14%; }
+    th:nth-child(4) { width: 17%; }
+    th:nth-child(5) { width: 20%; }
+    .main { display: block; font-weight: 700; }
+    .sub { display: block; color: var(--soft); }
+    .soon { color: var(--red); font-weight: 700; }
+    .empty { padding: 2.5rem 0; border-bottom: 1px solid var(--rule); }
+    .text-button { min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--navy); font: inherit; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+    tbody tr:focus { scroll-margin-top: 4rem; }
+    .more { display: block; margin-top: 1rem; width: 100%; min-height: 3.25rem; border: 1px solid var(--navy); background: #fff; color: var(--navy); font: 700 1rem/1.25 var(--sans); cursor: pointer; }
+
+    @container (width < 860px) {
+      table, tbody, tr, tbody th, tbody td { display: block; }
+      thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.875rem 1.25rem; padding-block: 1.25rem; border-top: 1px solid var(--ink); }
+      tbody tr:hover > * { background: none; }
+      tbody th:nth-child(1), tbody td { width: auto; padding: 0; border: 0; font-size: 0.9375rem; }
+      tbody td:nth-child(n + 5) { grid-column: 1 / -1; }
+      tbody th::before, tbody td::before { content: attr(data-label); display: block; font-size: 0.8125rem; color: var(--soft); }
+
+    }
+
+    .split { border-top: 1px solid var(--ink); padding-block: 3.5rem 4.5rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 2rem 4rem; }
+    .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem; }
+    h3 { font-size: 1.25rem; line-height: 1.3; }
+    .pair p { margin-top: 0.75rem; }
+    .pricing { background: var(--wash); }
+    .pricing .split { border-top: 0; }
+    .plans { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 3.5rem; }
+    .plans h3 { margin-bottom: 0.875rem; }
+    .plans .price { font-size: 3.25rem; }
+    .includes { margin-block: 1.5rem; padding-left: 1.125rem; }
+    .includes li { padding-block: 0.2rem; }
+    .later { padding-left: 2.5rem; border-left: 1px solid #b4bac3; }
+    .later p + p { margin-top: 0.875rem; }
+    .status { font-weight: 700; }
+
+    footer { border-top: 1px solid var(--ink); font-size: 0.875rem; color: var(--soft); }
+    footer .wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5rem 4rem; padding-block: 2rem 3rem; }
+    footer p { max-width: 48rem; }
+    footer ul { display: flex; gap: 1.5rem; list-style: none; }
+    footer a { display: inline-block; padding-block: 0.25rem; }
+
+    @media (max-width: 64rem) {
+      .intro { grid-template-columns: minmax(0, 1fr) 17rem; gap: 3rem; }
+      .sample-head { grid-template-columns: minmax(0, 1fr); }
+      .split { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 48rem) {
+      .masthead .wrap { align-items: flex-start; flex-direction: column; gap: 0; padding-top: 0.875rem; }
+      .masthead nav { gap: 1.5rem; font-size: 0.875rem; }
+      .masthead nav a { padding-block: 0.625rem; }
+      .intro { grid-template-columns: minmax(0, 1fr); gap: 2rem; padding-block: 2.25rem 2.5rem; }
+      .lede { margin-top: 1.125rem; font-size: 1.0625rem; }
+      .figures dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .figures dl > div { padding: 1.125rem 0 1.125rem 1.125rem; }
+      .figures dl > div:nth-child(odd) { padding-inline: 0 1.125rem; border-left: 0; }
+      .figures dl > div:nth-child(n + 3) { border-top: 1px solid var(--rule); }
+      .figures dd { font-size: 1.875rem; }
+      .sample { padding-block: 3rem 3.5rem; }
+      .filters > div { flex: 1; min-width: 0; }
+      .filters select { min-width: 0; }
+      .split { padding-block: 2.5rem 3rem; }
+      .pair, .plans { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+      .plans .button { width: 100%; }
+      .later { padding: 1.75rem 0 0; border-left: 0; border-top: 1px solid #b4bac3; }
+      footer .wrap { grid-template-columns: minmax(0, 1fr); }
+      footer a { padding-block: 0.75rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap">
+      <p class="name">NYC Violation-Deadline Lead Feed</p>
+      <nav aria-label="Page">
+        <a href="#sample">Sample records</a>
+        <a href="#coverage">Coverage</a>
+        <a href="#pricing">Pricing</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="intro">
+        <div>
+          <h1>Find NYC property owners before their violation deadlines</h1>
+          <p class="lede">Daily DOB/ECB hearing dates, HPD cure deadlines, and available contacts for expediters, OATH hearing reps, and violation-removal firms.</p>
+        </div>
+        <div class="offer">
+          <p class="plan">Core Daily Feed</p>
+          <p class="price">$49<span> per month</span></p>
+          <a class="button" href="https://buy.stripe.com/5kQ8wR42ufivb5M0hP9EI00">Subscribe for $49/month</a>
+          <a href="#sample">See 20 sample records</a>
+        </div>
+      </div>
+
+      <section class="figures" aria-label="Feed totals">
+        <p class="asof"><strong>Feed snapshot</strong><time datetime="2026-12-28">December 28, 2026</time></p>
+        <dl>
+          <div><dt>active violations with at least 14 days until hearing or cure</dt><dd>27,648</dd></div>
+          <div><dt>distinct NYC properties in the snapshot</dt><dd>6,945</dd></div>
+          <div><dt>of violations matched to a registered managing agent or owner contact</dt><dd>89.6%</dd></div>
+          <div><dt>maximum DOB/ECB Class 1 penalty in the feed</dt><dd>$57,500</dd></div>
+        </dl>
+      </section>
+
+      <section class="sample" id="sample" aria-labelledby="sample-title">
+        <div class="sample-head">
+          <div>
+            <h2 id="sample-title">20 sample records</h2>
+            <p>Days left are measured from December 28, 2026. The HPD records in this sample had 12 days left and are excluded from the 27,648 total above.</p>
+          </div>
+          <form class="filters" id="filters" hidden>
+            <div>
+              <label for="borough">Borough</label>
+              <select id="borough" autocomplete="off">
+                <option value="">All boroughs</option>
+                <option>Bronx</option>
+                <option>Brooklyn</option>
+                <option>Manhattan</option>
+                <option>Queens</option>
+              </select>
+            </div>
+            <div>
+              <label for="agency">Agency</label>
+              <select id="agency" autocomplete="off">
+                <option value="">All agencies</option>
+                <option>DOB ECB</option>
+                <option>HPD</option>
+              </select>
+            </div>
+          </form>
+        </div>
+        <p class="count" id="count" role="status">All 20 sample records</p>
+        <div class="records">
+          <table role="table" id="records">
+            <caption>Sample violation records as of December 28, 2026</caption>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">Violation ID</th>
+                <th role="columnheader" scope="col">Hearing / cure deadline</th>
+                <th role="columnheader" scope="col">Severity / penalty</th>
+                <th role="columnheader" scope="col">Property address</th>
+                <th role="columnheader" scope="col">Owner</th>
+                <th role="columnheader" scope="col">Managing agent / contact and business address</th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              <tr role="row" data-borough="Queens" data-agency="DOB ECB">
+                <th role="rowheader" scope="row" data-label="Violation ID"><span class="main">35729566N</span> <span class="sub">DOB ECB</span></th>
+                <td role="cell" data-label="Hearing / cure deadline"><span class="main"><time datetime="2027-02-09">Feb 9, 2027</time></span> <span class="sub">43 days left</span></td>
+                <td role="cell" data-label="Severity / penalty"><span class="main">Class 1</span> <span class="sub">$57,500 penalty</span></td>
+                <td role="cell" data-label="Property address"><span class="main">11-46 44 Drive</span> <span class="sub">Queens</span></td>
+                <td role="cell" data-label="Owner"><span>11-46 44th Corp</span></td>
+                <td role="cell" data-label="Managing agent / contact"><span class="main">America Realty LLC (Stavros Stavrinides)</span> <span class="sub">38-08 Bell Blvd, 11, Bayside NY, 11361</span></td>
+              </tr>
+              <tr role="row" data-borough="Manhattan" data-agency="HPD">
+                <th role="rowheader" scope="row" data-label="Violation ID"><span class="main">19536845</span> <span class="sub">HPD</span></th>
+                <td role="cell" data-label="Hearing / cure deadline"><span class="main"><time datetime="2027-01-09">Jan 9, 2027</time></span> <span class="sub soon">12 days left</span></td>
+                <td role="cell" data-label="Severity / penalty"><span class="main">Class C</span> <span class="sub">Immediately hazardous</span></td>
+                <td role="cell" data-label="Property address"><span class="main">89 Seaman Avenue</span> <span class="sub">Manhattan</span></td>
+                <td role="cell" data-label="Owner"><span>Seamen Audobon Associates, LLC</span></td>
+                <td role="cell" data-label="Managing agent / contact"><span class="main">Gilman Management Corp. (Hector Moscat)</span> <span class="sub">265 Lafayette Street, 4G, New York NY, 10012</span></td>
+              </tr>
+              <tr role="row" data-borough="Brooklyn" data-agency="DOB ECB">
+                <th role="rowheader" scope="row" data-label="Violation ID"><span class="main">35731586N</span> <span class="sub">DOB ECB</span></th>
+                <td role="cell" data-label="Hearing / cure deadline"><span class="main"><time datetime="2027-02-17">Feb 17, 2027</time></span> <span class="sub">51 days left</span></td>
+                <td role="cell" data-label="Severity / penalty"><span class="main">Class 1</span> <span class="sub">$57,500 penalty</span></td>
+                <td role="cell" data-label="Property address"><span class="main">19 Hausman Street</span> <span class="sub">Brooklyn</span></td>
+                <td role="cell" data-label="Owner"><span>Housman Villa LLC</span></td>
+                <td role="cell" data-label="Managing agent / contact"><span class="main">Prorealty Team LLC (David Berk)</span> <span class="sub">233 Monitor St, Brooklyn NY, 11222</span></td>
+              </tr>
+              <tr role="row" data-borough="Brooklyn" data-agency="HPD">
+                <th role="rowheader" scope="row" data-label="Violation ID"><span class="main">19536846</span> <span class="sub">HPD</span></th>
+                <td role="cell" data-label="Hearing / cure deadline"><span class="main"><time datetime="2027-01-09">Jan 9, 2027</time></span> <span class="sub soon">12 days left</span></td>
+                <td role="cell" data-label="Severity / penalty"><span class="main">Class C</span> <span class="sub">Immediately hazardous</span></td>
+                <td role="cell" data-label="Property address"><span class="main">1030 Park Place</span> <span class="sub">Brooklyn</span></td>
+                <td role="cell" data-label="Owner"><span>1030 Park Property LLC</span></td>
+                <td role="cell" data-label="Managing agent / contact"><span class="main">Mordechai Appelbaum</span> <span class="sub">2-30 Beach 102 Street, 4B, Rockaway Park NY, 11694</span></td>
+              </tr>
+              <tr role="row" data-borough="Bronx" data-agency="DOB ECB">
+                <th role="rowheader" scope="row" data-label="Violation ID"><span class="main">39213348N</span> <span class="sub">DOB ECB</span></th>
+                <td role="cell" data-label="Hearing / cure deadline"><span class="main"><time datetime="2027-02-05">Feb 5, 2027</time></span> <span class="sub">39 days left</span></td>
+                <td role="cell" data-label="Severity / penalty"><span class="main">Class 1</span> <span class="sub">$25,000 penalty</span></td>
+                <td role="cell" data-label="Property address"><span class="main">961 East 173 Street</span> <span class="sub">Bronx</span></td>
+                <td role="cell" data-label="Owner"><span>MBD Silva Taylor Housing Development Fun D Company</span></td>
+                <td role="cell" data-label="Managing agent / contact"><span class="main">MBD Community Housing Corp. (Luis Santiago)</span> <span class="sub">1789 Southern Blvd, Bronx NY, 10460</span></td>
+              </tr>
+              <tr role="row" data-borough="Bronx" data-agency="HPD">
+                <th role="rowheader" scope="row" data-label="Violation ID"><span class="main">19537219</span> <span class="sub">HPD</span></th>
+                <td role="cell" data-label="Hearing / cure deadline"><span class="main"><time datetime="2027-01-09">Jan 9, 2027</time></span> <span class="sub soon">12 days left</span></td>
+                <td role="cell" data-label="Severity / penalty"><span class="main">Class C</span> <span class="sub">Immediately hazardous</span></td>
+                <td role="cell" data-label="Property address"><span class="main">1956 Crotona Parkway</span> <span class="sub">Bronx</span></td>
+                <td role="cell" data-label="Owner"><span>Grand Slam Corp</span></td>
+                <td role="cell" data-label="Managing agent / contact"><span class="main">WMW Realty Management LLC (James Webler)</span> <span class="sub">3092 Hull Ave, 4, Bronx NY, 10467</span></td>
+              </tr>
+              <tr role="row" data-borough="Brooklyn" data-agency="DOB ECB">
+                <th role="rowheader" scope="row" data-label="Violation ID"><span class="main">35731490Z</span> <span class="sub">DOB ECB</span></th>
+                <td role="cell" data-label="Hearing / cure deadline"><span class="main"><time datetime="2027-02-10">Feb 10, 2027</time></span> <span class="sub">44 days left</span></td>
+                <td role="cell" data-label="Severity / penalty"><span class="main">Class 1</span> <span class="sub">$25,000 penalty</span></td>
+                <td role="cell" data-label="Property address"><span class="main">32 Claver Place</span> <span class="sub">Brooklyn</span></td>
+                <td role="cell" data-label="Owner"><span>BH Management Properties LLC</span></td>
+                <td role="cell" data-label="Managing agent / contact"><span class="main">Zach Spira</span> <span class="sub">4302 15 Ave, Brooklyn NY, 11219</span></td>
+              </tr>
+              <tr role="row" data-borough="Bronx" data-agency="HPD">
+                <th role="rowheader" scope="row" data-label="Violation ID"><span class="main">19537224</span> <span class="sub">HPD</span></th>
+                <td role="cell" data-label="Hearing / cure deadline"><span class="main"><time datetime="2027-01-09">Jan 9, 2027</time></span> <span class="sub soon">12 days left</span></td>
+                <td role="cell" data-label="Severity / penalty"><span class="main">Class C</span> <span class="sub">Immediately hazardous</span></td>
+                <td role="cell" data-label="Property address"><span class="main">170 West Burnside Avenue</span> <span class="sub">Bronx</span></td>
+                <td role="cell" data-label="Owner"><span>Phelan Place Holdings LLC</span></td>
+                <td role="cell" data-label="Managing agent / contact"><span class="main">Binyomin Herzl</span> <span class="sub">1417 Avenue J, Brooklyn NY, 11230</span></td>
+              </tr>
+              <tr role="row" data-borough="Brooklyn" data-agency="DOB ECB">
+                <th role="rowheader" scope="row" data-label="Violation ID"><span class="main">39213253K</span> <span class="sub">DOB ECB</span></th>
+                <td role="cell" data-label="Hearing / cure deadline"><span class="main"><time datetime="2027-02-03">Feb 3, 2027</time></span> <span class="sub">37 days left</span></td>
+                <td role="cell" data-label="Severity / penalty"><span class="main">Class 1</span> <span class="sub">$12,500 penalty</span></td>
+                <td role="cell" data-label="Property address"><span class="main">70 Middagh Street</span> <span class="sub">Brooklyn</span></td>
+                <td role="cell" data-label="Owner"><span>70 Middagh Owner LLC</span></td>
+                <td role="cell" data-label="Managing agent / contact"><span class="main">Apex Management Group (Greg DeAlto)</span> <span class="sub">401 Park Avenue South, 830, New York NY, 10016</span></td>
+              </tr>
+              <tr role="row" data-borough="Brooklyn" data-agency="HPD">
+                <th role="rowheader" scope="row" data-label="Violation ID"><span class="main">19537237</span> <span class="sub">HPD</span></th>
+                <td role="cell" data-label="Hearing / cure deadline"><span class="main"><time datetime="2027-01-09">Jan 9, 2027</time></span> <span class="sub soon">12 days left</span></td>
+                <td role="cell" data-label="Severity / penalty"><span class="main">Class C</span> <span class="sub">Immediately hazardous</span></td>
+                <td role="cell" data-label="Property address"><span class="main">608 Rugby Road</span> <span class="sub">Brooklyn</span></td>
+                <td role="cell" data-label="Owner"><span>608 Rugby Road, LLC</span></td>
+                <td role="cell" data-label="Managing agent / contact"><span class="main">The Morris Team, Inc. (Lisa James)</span> <span class="sub">301 Sullivan Place, 5A, Brooklyn NY, 11225</span></td>
+              </tr>
+              <tr role="row" data-borough="Brooklyn" data-agency="DOB ECB">
+                <th role="rowheader" scope="row" data-label="Violation ID"><span class="main">39213285P</span> <span class="sub">DOB ECB</span></th>
+                <td role="cell" data-label="Hearing / cure deadline"><span class="main"><time datetime="2027-02-03">Feb 3, 2027</time></span> <span class="sub">37 days left</span></td>
+                <td role="cell" data-label="Severity / penalty"><span class="main">Class 1</span> <span class="sub">$12,500 penalty</span></td>
+                <td role="cell" data-label="Property address"><span class="main">1098 Eastern Parkway</span> <span class="sub">Brooklyn</span></td>
+                <td role="cell" data-label="Owner"><span>1098 Eastern Parkway LLC</span></td>
+                <td role="cell" data-label="Managing agent / contact"><span class="main">Adar I Properties Corp (Nathan Siony)</span> <span class="sub">1237 Flatbush Avenue, Brooklyn NY, 11226</span></td>
+              </tr>
+              <tr role="row" data-borough="Brooklyn" data-agency="HPD">
+                <th role="rowheader" scope="row" data-label="Violation ID"><span class="main">19537242</span> <span class="sub">HPD</span></th>
+                <td role="cell" data-label="Hearing / cure deadline"><span class="main"><time datetime="2027-01-09">Jan 9, 2027</time></span> <span class="sub soon">12 days left</span></td>
+                <td role="cell" data-label="Severity / penalty"><span class="main">Class C</span> <span class="sub">Immediately hazardous</span></td>
+                <td role="cell" data-label="Property address"><span class="main">9106 4 Avenue</span> <span class="sub">Brooklyn</span></td>
+                <td role="cell" data-label="Owner"><span>Carlton P Associate LLC</span></td>
+                <td role="cell" data-label="Managing agent / contact"><span class="main">Carlton P Associate LLC (Marguerite Behette)</span> <span class="sub">521 85 Street, Brooklyn NY, 11209</span></td>
+              </tr>
+              <tr role="row" data-borough="Brooklyn" data-agency="DOB ECB">
+                <th role="rowheader" scope="row" data-label="Violation ID"><span class="main">35731491K</span> <span class="sub">DOB ECB</span></th>
+                <td role="cell" data-label="Hearing / cure deadline"><span class="main"><time datetime="2027-02-10">Feb 10, 2027</time></span> <span class="sub">44 days left</span></td>
+                <td role="cell" data-label="Severity / penalty"><span class="main">Class 1</span> <span class="sub">$12,500 penalty</span></td>
+                <td role="cell" data-label="Property address"><span class="main">32 Claver Place</span> <span class="sub">Brooklyn</span></td>
+                <td role="cell" data-label="Owner"><span>BH Management Properties LLC</span></td>
+                <td role="cell" data-label="Managing agent / contact"><span class="main">Zach Spira</span> <span class="sub">4302 15 Ave, Brooklyn NY, 11219</span></td>
+              </tr>
+              <tr role="row" data-borough="Brooklyn" data-agency="HPD">
+                <th role="rowheader" scope="row" data-label="Violation ID"><span class="main">19537380</span> <span class="sub">HPD</span></th>
+                <td role="cell" data-label="Hearing / cure deadline"><span class="main"><time datetime="2027-01-09">Jan 9, 2027</time></span> <span class="sub soon">12 days left</span></td>
+                <td role="cell" data-label="Severity / penalty"><span class="main">Class C</span> <span class="sub">Immediately hazardous</span></td>
+                <td role="cell" data-label="Property address"><span class="main">49 East 17 Street</span> <span class="sub">Brooklyn</span></td>
+                <td role="cell" data-label="Owner"><span>39 KGS LIC</span></td>
+                <td role="cell" data-label="Managing agent / contact"><span class="main">Rafi Lipschitz</span> <span class="sub">39 Broadway, New York NY, 10006</span></td>
+              </tr>
+              <tr role="row" data-borough="Brooklyn" data-agency="DOB ECB">
+                <th role="rowheader" scope="row" data-label="Violation ID"><span class="main">39563696J</span> <span class="sub">DOB ECB</span></th>
+                <td role="cell" data-label="Hearing / cure deadline"><span class="main"><time datetime="2027-02-17">Feb 17, 2027</time></span> <span class="sub">51 days left</span></td>
+                <td role="cell" data-label="Severity / penalty"><span class="main">Class 1</span> <span class="sub">$12,500 penalty</span></td>
+                <td role="cell" data-label="Property address"><span class="main">116 Avenue C</span> <span class="sub">Brooklyn</span></td>
+                <td role="cell" data-label="Owner"><span>Sandvip Realty Corp.</span></td>
+                <td role="cell" data-label="Managing agent / contact"><span class="main">Mohammed Hashem</span> <span class="sub">524 McDonald Ave, Apt 1F, Brooklyn NY, 11218</span></td>
+              </tr>
+              <tr role="row" data-borough="Manhattan" data-agency="HPD">
+                <th role="rowheader" scope="row" data-label="Violation ID"><span class="main">19537405</span> <span class="sub">HPD</span></th>
+                <td role="cell" data-label="Hearing / cure deadline"><span class="main"><time datetime="2027-01-09">Jan 9, 2027</time></span> <span class="sub soon">12 days left</span></td>
+                <td role="cell" data-label="Severity / penalty"><span class="main">Class C</span> <span class="sub">Immediately hazardous</span></td>
+                <td role="cell" data-label="Property address"><span class="main">665 Lenox Avenue</span> <span class="sub">Manhattan</span></td>
+                <td role="cell" data-label="Owner"><span>665 Lenox Ave Holdings LLC</span></td>
+                <td role="cell" data-label="Managing agent / contact"><span class="main">Mike Shtel</span> <span class="sub">261 Lenox Road Office, Brooklyn NY, 11226</span></td>
+              </tr>
+              <tr role="row" data-borough="Brooklyn" data-agency="DOB ECB">
+                <th role="rowheader" scope="row" data-label="Violation ID"><span class="main">39564382L</span> <span class="sub">DOB ECB</span></th>
+                <td role="cell" data-label="Hearing / cure deadline"><span class="main"><time datetime="2027-02-17">Feb 17, 2027</time></span> <span class="sub">51 days left</span></td>
+                <td role="cell" data-label="Severity / penalty"><span class="main">Class 1</span> <span class="sub">$12,500 penalty</span></td>
+                <td role="cell" data-label="Property address"><span class="main">907 Church Avenue</span> <span class="sub">Brooklyn</span></td>
+                <td role="cell" data-label="Owner"><span>907 FS LLC</span></td>
+                <td role="cell" data-label="Managing agent / contact"><span class="main">Redstone Realty NYC (Charles Rothstein)</span> <span class="sub">250 Skillman Street, 310, Brooklyn NY, 11205</span></td>
+              </tr>
+              <tr role="row" data-borough="Manhattan" data-agency="HPD">
+                <th role="rowheader" scope="row" data-label="Violation ID"><span class="main">19537406</span> <span class="sub">HPD</span></th>
+                <td role="cell" data-label="Hearing / cure deadline"><span class="main"><time datetime="2027-01-09">Jan 9, 2027</time></span> <span class="sub soon">12 days left</span></td>
+                <td role="cell" data-label="Severity / penalty"><span class="main">Class C</span> <span class="sub">Immediately hazardous</span></td>
+                <td role="cell" data-label="Property address"><span class="main">1463 Amsterdam Avenue</span> <span class="sub">Manhattan</span></td>
+                <td role="cell" data-label="Owner"><span>West Harlem Renaissance Housing Developm Ent Fundco</span></td>
+                <td role="cell" data-label="Managing agent / contact"><span class="main">WHHC Renaissance &amp; Redevelopment LLC (Roland Powell)</span> <span class="sub">142-05 Rockaway Blvd, Jamaica NY, 11436</span></td>
+              </tr>
+              <tr role="row" data-borough="Manhattan" data-agency="DOB ECB">
+                <th role="rowheader" scope="row" data-label="Violation ID"><span class="main">35735675N</span> <span class="sub">DOB ECB</span></th>
+                <td role="cell" data-label="Hearing / cure deadline"><span class="main"><time datetime="2027-02-18">Feb 18, 2027</time></span> <span class="sub">52 days left</span></td>
+                <td role="cell" data-label="Severity / penalty"><span class="main">Class 1</span> <span class="sub">$12,500 penalty</span></td>
+                <td role="cell" data-label="Property address"><span class="main">268 West 91 Street</span> <span class="sub">Manhattan</span></td>
+                <td role="cell" data-label="Owner"><span>Bocean LLC</span></td>
+                <td role="cell" data-label="Managing agent / contact"><span class="main">EXL Management LLC (Fathiya Abugahal)</span> <span class="sub">9 E 37, FL 6, New York NY, 10016</span></td>
+              </tr>
+              <tr role="row" data-borough="Bronx" data-agency="HPD">
+                <th role="rowheader" scope="row" data-label="Violation ID"><span class="main">19537436</span> <span class="sub">HPD</span></th>
+                <td role="cell" data-label="Hearing / cure deadline"><span class="main"><time datetime="2027-01-09">Jan 9, 2027</time></span> <span class="sub soon">12 days left</span></td>
+                <td role="cell" data-label="Severity / penalty"><span class="main">Class C</span> <span class="sub">Immediately hazardous</span></td>
+                <td role="cell" data-label="Property address"><span class="main">840 East 226 Street</span> <span class="sub">Bronx</span></td>
+                <td role="cell" data-label="Owner"><span>840 East 226th Street Realty LLC</span></td>
+                <td role="cell" data-label="Managing agent / contact"><span class="main">840 East 226 Street Realty LLC (Vamsi Seelamneni)</span> <span class="sub">840East 226Street, 1 R, Bronx NY, 10466</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="empty" id="empty" hidden>
+            <p>No sample records match both filters.</p>
+            <button class="text-button" id="reset" type="button">Show all sample records</button>
+          </div>
+          <button class="more" id="more" type="button" aria-controls="records" hidden>Show all</button>
+        </div>
+      </section>
+
+      <section class="split" id="coverage" aria-labelledby="coverage-title">
+        <h2 id="coverage-title">Violations covered</h2>
+        <div class="pair">
+          <div>
+            <h3>DOB/ECB Class 1</h3>
+            <p>Department of Buildings violations in the most serious class, with penalties up to $57,500.</p>
+          </div>
+          <div>
+            <h3>HPD Class C</h3>
+            <p>Housing violations rated immediately hazardous by the Department of Housing Preservation and Development.</p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <section class="pricing" id="pricing" aria-labelledby="pricing-title">
+      <div class="wrap split">
+        <h2 id="pricing-title">Pricing</h2>
+        <div class="plans">
+          <div>
+            <h3>Core Daily Feed</h3>
+            <p class="price">$49<span> per month</span></p>
+            <ul class="includes">
+              <li>DOB/ECB Class 1 and HPD Class C violations</li>
+              <li>Hearing or cure deadline and days left</li>
+              <li>Severity and penalty, where one is listed</li>
+              <li>Property address and owner name</li>
+              <li>Managing agent or owner contact and business address, where matched</li>
+            </ul>
+            <a class="button" href="https://buy.stripe.com/5kQ8wR42ufivb5M0hP9EI00">Subscribe for $49/month</a>
+          </div>
+          <div class="later">
+            <h3>Pro add-on</h3>
+            <p class="status">Coming soon</p>
+            <p>Phone numbers for building owners and managing agents. The $49/month Core Daily Feed does not include phone numbers.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>Compiled from public New York City agency records. Not affiliated with the City of New York, and not legal advice. Confirm a violation’s current status with the issuing agency before acting on it.</p>
+      <ul>
+        <li><a href="/">naijei.com</a></li>
+        <li><a href="/privacy.html">Privacy</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const form = document.getElementById('filters')
+      const borough = document.getElementById('borough')
+      const agency = document.getElementById('agency')
+      const count = document.getElementById('count')
+      const empty = document.getElementById('empty')
+      const more = document.getElementById('more')
+      const table = document.getElementById('records')
+      const rows = [...table.tBodies[0].rows]
+      const compact = window.matchMedia('(max-width: 48rem)')
+      let expanded = false
+
+      function previewLimit() {
+        return compact.matches ? 4 : 10
+      }
+
+      function update() {
+        const matches = rows.filter((row) => {
+          return (!borough.value || row.dataset.borough === borough.value)
+            && (!agency.value || row.dataset.agency === agency.value)
+        })
+        const visible = expanded ? matches : matches.slice(0, previewLimit())
+        rows.forEach((row) => { row.hidden = !visible.includes(row) })
+        count.textContent = `Showing ${visible.length} of ${matches.length} matching records`
+        table.hidden = matches.length === 0
+        empty.hidden = matches.length !== 0
+        more.hidden = visible.length === matches.length
+        more.textContent = `Show all ${matches.length} matching records`
+        return visible
+      }
+
+      function filter() {
+        expanded = false
+        update()
+      }
+
+      compact.addEventListener('change', update)
+      borough.addEventListener('change', filter)
+      agency.addEventListener('change', filter)
+      form.addEventListener('submit', (event) => event.preventDefault())
+      document.getElementById('reset').addEventListener('click', () => {
+        form.reset()
+        filter()
+        borough.focus()
+      })
+      more.addEventListener('click', () => {
+        expanded = true
+        const next = update()[previewLimit()]
+        next.tabIndex = -1
+        next.focus()
+      })
+      form.hidden = false
+      update()
+    })()
+  </script>
+</body>
+</html>
