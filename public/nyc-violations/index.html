@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script defer src="/analytics.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NYC Violation-Deadline Lead Feed | DOB/ECB and HPD leads</title>
+  <meta name="description" content="A daily email with a CSV of NYC DOB/ECB Class 1 and HPD Class C violations: hearing and cure deadlines, property addresses, and owner or managing agent contacts where matched. $49/month.">
+  <link rel="canonical" href="https://naijei.com/nyc-violations/">
+  <link rel="icon" type="image/png" href="/favicon.png" sizes="32x32">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="NYC Violation-Deadline Lead Feed">
+  <meta property="og:description" content="DOB/ECB Class 1 and HPD Class C violations with hearing dates, cure deadlines, and registered contacts where matched.">
+  <meta property="og:url" content="https://naijei.com/nyc-violations/">
+  <meta name="twitter:card" content="summary">
+  <meta name="theme-color" content="#F7F7F5">
+  <link rel="preconnect" href="https://api.fontshare.com">
+  <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&amp;display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas: #F7F7F5;
+      --surface: #FFFFFF;
+      --tint: #F1F4F7;
+      --hover: #F8FAFC;
+      --ink: #14202E;
+      --soft: #4A5665;
+      --navy: #0F2942;
+      --navy-hover: #1B3D5E;
+      --line: rgba(15, 23, 42, 0.08);
+      --control: rgba(15, 23, 42, 0.16);
+      --red: #991B1B;
+      --amber: #92400E;
+      --amber-mark: #D08A2E;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --sans: "Satoshi", "Avenir Next", "Segoe UI", Roboto, Arial, sans-serif;
+      --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+      --cta: 10.5rem;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font: 400 1rem/1.6 var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, p, dl, dd, dt, ul, figure { margin: 0; padding: 0; }
+    ul { list-style: none; }
+    h1, h2, h3 { font-weight: 700; text-wrap: balance; }
+    h1 { font-size: clamp(2.25rem, 4.5vw, 3.5rem); letter-spacing: -0.03em; line-height: 1.06; }
+    h2 { font-size: clamp(1.625rem, 2.6vw, 2.125rem); letter-spacing: -0.02em; line-height: 1.16; }
+    h3 { font-size: 1.125rem; line-height: 1.35; }
+    a { color: var(--navy); text-underline-offset: 0.2em; }
+    button, select, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; border-radius: 4px; }
+    section[id] { scroll-margin-top: 6.5rem; }
+    .wrap { width: min(100% - 4rem, 75rem); margin-inline: auto; }
+    .soft { color: var(--soft); }
+    .data { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .vh {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .skip {
+      position: fixed;
+      z-index: 20;
+      top: 0.5rem;
+      left: 0.5rem;
+      padding: 0.625rem 1rem;
+      border-radius: 8px;
+      background: var(--navy);
+      color: #fff;
+      transform: translateY(-200%);
+    }
+    .skip:focus { transform: none; }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 3rem;
+      padding: 0.625rem 1.25rem;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: var(--navy);
+      color: #fff;
+      font-weight: 500;
+      line-height: 1.25;
+      text-decoration: none;
+      transition: background-color 200ms var(--ease), border-color 200ms var(--ease);
+    }
+    .button:hover { background: var(--navy-hover); }
+    .button:focus-visible { border-radius: 8px; }
+    .button.quiet { border-color: var(--control); background: var(--surface); color: var(--navy); }
+    .button.quiet:hover { background: var(--hover); border-color: rgba(15, 23, 42, 0.28); }
+
+    .top {
+      position: sticky;
+      z-index: 10;
+      top: 0;
+      background: var(--canvas);
+      transition: background-color 300ms var(--ease), box-shadow 300ms var(--ease);
+    }
+    .top.past {
+      background: rgba(247, 247, 245, 0.86);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 1px 0 var(--line), 0 6px 20px rgba(15, 23, 42, 0.05);
+    }
+    .top .wrap { display: flex; align-items: center; gap: 1rem; height: 4rem; }
+    .top a { font-size: 0.9375rem; font-weight: 500; text-decoration: none; }
+    .back, .links a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--soft); transition: color 200ms var(--ease); }
+    .back { gap: 0.375rem; white-space: nowrap; }
+    .back:hover, .links a:hover { color: var(--navy); }
+    .name { padding-left: 1rem; border-left: 1px solid var(--control); font-size: 0.9375rem; font-weight: 500; line-height: 1.25rem; }
+    .links { display: flex; gap: 1.75rem; margin-left: auto; }
+    .top .button { width: var(--cta); min-height: 2.5rem; padding: 0.375rem 0.75rem; white-space: nowrap; margin-left: 0.5rem; }
+    html:not(.js) .top .button { display: none; }
+    .js .top .button { opacity: 0; visibility: hidden; }
+    .js .top.past .button { opacity: 1; visibility: visible; }
+    .js .links { transform: translateX(calc(var(--cta) + 1.5rem)); }
+    .js .top.past .links { transform: none; }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 25rem);
+      align-items: center;
+      gap: 3rem clamp(3rem, 8vw, 7.5rem);
+      padding-block: 3.5rem 4rem;
+    }
+    .hero h1 { max-width: 13em; }
+    .lede { max-width: 35rem; margin-top: 1.5rem; color: var(--soft); font-size: 1.1875rem; line-height: 1.55; text-wrap: pretty; }
+    .offer { padding: 1.75rem; }
+    .offer h2 { font-size: 1.25rem; letter-spacing: -0.01em; }
+    .offer ul { margin-block: 1.25rem 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+    .checks { display: grid; gap: 0.75rem; }
+    .checks li { display: grid; grid-template-columns: 1.125rem minmax(0, 1fr); gap: 0.75rem; line-height: 1.45; }
+    .checks svg { width: 1.125rem; height: 1.125rem; margin-top: 0.1875rem; color: var(--navy); }
+    .checks strong { font-weight: 700; }
+    .price { font-size: 2.5rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+    .price span { margin-left: 0.375rem; color: var(--soft); font-size: 1rem; font-weight: 400; letter-spacing: 0; }
+    .offer .button { width: 100%; margin-top: 1.25rem; }
+    .inspect { display: flex; justify-content: center; align-items: center; min-height: 2.75rem; margin: 0.5rem 0 -0.75rem; font-weight: 500; font-size: 0.9375rem; text-decoration-color: rgba(15, 41, 66, 0.3); }
+    .inspect:hover { text-decoration-color: currentColor; }
+
+    .snapshot { padding: 1.75rem 2rem 2rem; border-radius: 12px; background: var(--navy); color: #fff; }
+    .snapshot > p { color: #B9C7D5; font-size: 0.9375rem; }
+    .snapshot dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 1.25rem; }
+    .snapshot dl > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 0.625rem; padding-inline: 1.5rem; border-left: 1px solid rgba(255, 255, 255, 0.16); }
+    .snapshot dl > div:first-child { padding-left: 0; border-left: 0; }
+    .snapshot dt { max-width: 15rem; color: #D5DEE7; font-size: 0.9375rem; line-height: 1.45; }
+    .snapshot dd { font-size: clamp(1.75rem, 3.4vw, 2.75rem); font-weight: 500; letter-spacing: -0.04em; line-height: 1.1; white-space: nowrap; }
+
+    .sample, .covers, .pricing { padding-top: 6rem; }
+    .sample-head { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: end; gap: 2rem clamp(2rem, 6vw, 5rem); margin-bottom: 2rem; }
+    .sample-head p { max-width: 30rem; margin-top: 1rem; color: var(--soft); }
+    .sample-head .plot-title { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; max-width: none; margin: 0 0 0.75rem; color: var(--ink); font-size: 0.9375rem; font-weight: 500; }
+    .plot-title span { color: var(--soft); font-size: 0.875rem; font-weight: 400; }
+    .plot { --mark: 0.625rem; --rows: 0.625rem; position: relative; height: 8rem; border-bottom: 1px solid var(--control); }
+    .early { position: absolute; inset: 0 auto 0 0; width: calc(14 / 52 * (100% - var(--mark))); background: repeating-linear-gradient(135deg, rgba(15, 23, 42, 0.07) 0 1px, transparent 1px 6px); border-right: 1px dashed rgba(15, 23, 42, 0.28); }
+    .day { position: absolute; bottom: 2px; left: calc(var(--d) / 52 * (100% - var(--mark))); display: flex; flex-direction: column-reverse; gap: 2px; width: var(--mark); }
+    .day i { height: var(--rows); border-radius: 2px; background: var(--red); transition: opacity 220ms var(--ease); }
+    .day i[data-a="HPD"] { background: var(--amber-mark); }
+    .day i.off { opacity: 0.14; }
+    .axis { position: relative; height: 1.5rem; font-size: 0.75rem; line-height: 1.5rem; color: var(--soft); }
+    .axis span { position: absolute; left: calc(var(--d) / 52 * (100% - 0.625rem)); white-space: nowrap; }
+    .axis span:last-child { left: auto; right: 0; }
+    .key { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin-top: 0.5rem; color: var(--soft); font-size: 0.875rem; line-height: 1.45; }
+    .key span { display: inline-flex; align-items: center; gap: 0.5rem; }
+    .key i { flex: none; width: 0.625rem; height: 0.625rem; border-radius: 2px; background: var(--red); }
+    .key .c i { background: var(--amber-mark); }
+    .key .e i { width: 1rem; background: repeating-linear-gradient(135deg, rgba(15, 23, 42, 0.3) 0 1px, transparent 1px 4px); outline: 1px solid var(--control); }
+
+    .frame { overflow: hidden; }
+    .bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem; border-bottom: 1px solid var(--line); }
+    .tabs { position: relative; display: grid; grid-template-columns: repeat(3, minmax(5.5rem, 1fr)); min-width: 0; margin: 0; padding: 0.25rem; border: 0; border-radius: 8px; background: #ECEEF0; }
+    .tabs::before { content: ""; position: absolute; top: 0.25rem; bottom: 0.25rem; left: 0.25rem; width: calc((100% - 0.5rem) / 3); border-radius: 6px; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.14); }
+    .tabs:has(label:nth-of-type(2) input:checked)::before { transform: translateX(100%); }
+    .tabs:has(label:nth-of-type(3) input:checked)::before { transform: translateX(200%); }
+    .tabs label { position: relative; display: grid; place-items: center; min-height: 2.25rem; padding-inline: 0.75rem; border-radius: 6px; color: var(--soft); font-size: 0.9375rem; font-weight: 500; line-height: 1.2; white-space: nowrap; cursor: pointer; transition: color 220ms var(--ease); }
+    .tabs label:hover, .tabs label:has(input:checked) { color: var(--navy); }
+    .tabs label:has(input:focus-visible) { outline: 2px solid var(--navy); outline-offset: 1px; }
+    .tabs input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+    .picks { display: flex; gap: 1.25rem; }
+    .picks label { display: flex; align-items: center; gap: 0.625rem; color: var(--soft); font-size: 0.9375rem; font-weight: 500; }
+    select {
+      min-height: 2.75rem;
+      padding: 0.375rem 2.25rem 0.375rem 0.75rem;
+      border: 1px solid var(--control);
+      border-radius: 8px;
+      appearance: none;
+      background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%234A5665' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 0.75rem center;
+      color: var(--ink);
+      font-size: 1rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 200ms var(--ease);
+    }
+    select:hover { border-color: rgba(15, 23, 42, 0.32); }
+    select:focus-visible { outline-offset: 1px; border-radius: 8px; }
+
+    table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 0.875rem; line-height: 1.45; text-align: left; }
+    col:nth-child(1) { width: 13.5%; }
+    col:nth-child(2) { width: 12%; }
+    col:nth-child(3) { width: 14.5%; }
+    col:nth-child(4) { width: 17%; }
+    col:nth-child(5) { width: 20%; }
+    thead th { padding: 0.75rem 1rem 0.75rem 0; color: var(--soft); font-size: 0.8125rem; font-weight: 500; }
+    thead th:first-child { padding-left: 2.75rem; }
+    .lead > * { padding: 0.75rem 1rem 0.75rem 0; border-top: 1px solid var(--line); vertical-align: top; font-weight: 400; overflow-wrap: anywhere; transition: background-color 200ms var(--ease); }
+    .lead > th { padding-left: 1rem; }
+    .js .lead { cursor: pointer; }
+    .js .lead:hover > *, .record.open .lead > * { background: var(--hover); }
+    .toggle { display: flex; align-items: center; gap: 0.75rem; padding: 0; border: 0; background: none; text-align: left; white-space: nowrap; }
+    .toggle svg { flex: none; width: 1rem; height: 1rem; color: var(--soft); }
+    .open .toggle svg { transform: rotate(90deg); }
+    .toggle .data { font-size: 0.8125rem; font-weight: 500; line-height: 1.25rem; }
+    .lead .sub { display: block; color: var(--soft); font-size: 0.8125rem; }
+    .lead th .sub { padding-left: 1.75rem; }
+    .strong { display: block; font-weight: 500; }
+    .lead time { display: block; font-size: 0.8125rem; font-weight: 500; line-height: 1.25rem; white-space: nowrap; }
+    .soon { color: var(--amber) !important; }
+    .severity { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.625rem; }
+    .severity .data { font-size: 0.875rem; font-weight: 500; line-height: 1.25rem; }
+    .severity .sub { flex-basis: 100%; }
+    .tag { padding: 0.125rem 0.4375rem; border-radius: 4px; font-size: 0.75rem; font-weight: 500; line-height: 1rem; white-space: nowrap; }
+    .c1 { background: #FEF2F2; color: #991B1B; }
+    .cc { background: #FFFBEB; color: #92400E; }
+    .detail > td { padding: 0; background: var(--hover); }
+    .drawer { display: grid; grid-template-rows: 1fr; }
+    .js .drawer { grid-template-rows: 0fr; visibility: hidden; }
+    .js .open .drawer { grid-template-rows: 1fr; visibility: visible; }
+    .drawer > div { min-height: 0; overflow: hidden; }
+    .drawer dl { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr) auto; gap: 1.25rem 3rem; padding: 0.5rem 1.5rem 1.5rem 2.75rem; }
+    .drawer dt { margin-bottom: 0.25rem; color: var(--soft); font-size: 0.8125rem; font-weight: 500; }
+    .drawer dd { max-width: 70ch; line-height: 1.55; overflow-wrap: anywhere; }
+    .drawer .data { font-size: 0.8125rem; white-space: nowrap; }
+    .empty { padding: 3rem 1rem; border-top: 1px solid var(--line); text-align: center; }
+    .empty .button { margin-top: 1rem; }
+    .foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4.5rem; padding: 0.75rem 1rem; border-top: 1px solid var(--line); color: var(--soft); font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+    .foot .button { min-height: 2.75rem; font-size: 0.9375rem; }
+
+    .covers { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 2rem clamp(2rem, 6vw, 5rem); }
+    .covers h2 + p { max-width: 26rem; margin-top: 1rem; color: var(--soft); }
+    .kind { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: 0.5rem; padding-block: 1.75rem; border-top: 1px solid var(--line); }
+    .kind:first-child { padding-top: 0.25rem; border-top: 0; }
+    .kind:last-child { padding-bottom: 0; }
+    .kind .tag { box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent); justify-self: start; align-self: start; margin-top: 0.125rem; }
+    .kind p { max-width: 38rem; margin-top: 0.375rem; color: var(--soft); }
+    .kind .data { color: var(--ink); font-size: 0.9375em; font-weight: 500; }
+
+    .plans { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); margin-top: 2rem; padding: 0.5rem; }
+    .core { display: grid; grid-template-columns: minmax(0, 16rem) minmax(0, 1fr); gap: 2rem clamp(2rem, 4vw, 3.5rem); padding: 1.75rem; }
+    .core .price { margin-block: 1.25rem 1.5rem; font-size: 3.25rem; }
+    .core .button { width: 100%; }
+    .pro { padding: 1.75rem; border-radius: 8px; background: var(--tint); }
+    .pro .strong { margin-top: 0.125rem; color: var(--navy); }
+    .pro p + p { margin-top: 1rem; color: var(--soft); }
+
+    .contact { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1.75rem 4rem; margin-block: 6rem 4rem; padding: 2.25rem; }
+    .contact h2 { max-width: 24em; font-size: clamp(1.375rem, 2vw, 1.625rem); line-height: 1.25; }
+    .contact h2 + p { margin-top: 0.625rem; color: var(--soft); }
+    .reach { display: flex; align-items: center; gap: 1.25rem; }
+    .mail { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 1.125rem; font-weight: 500; text-decoration-color: rgba(15, 41, 66, 0.3); }
+    .mail:hover { text-decoration-color: currentColor; }
+    .copy { display: inline-grid; }
+    .copy span { grid-area: 1 / 1; text-align: center; transition: opacity 200ms var(--ease); }
+    .copy span + span { opacity: 0; }
+    .copy.done span { opacity: 0; }
+    .copy.done span + span { opacity: 1; }
+
+    footer { border-top: 1px solid var(--line); color: var(--soft); font-size: 0.875rem; }
+    footer .wrap { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem 4rem; padding-block: 2rem 3rem; }
+    footer p { max-width: 44rem; }
+    footer ul { display: flex; gap: 1.5rem; }
+    footer li a { display: inline-flex; align-items: center; min-height: 1.5rem; color: var(--soft); white-space: nowrap; }
+    footer li a:hover { color: var(--navy); }
+
+    .hero { align-items: stretch; grid-template-columns: minmax(0, 1fr) minmax(19rem, 0.41fr); gap: 0.875rem; padding-block: 2rem 0; }
+    .brief { position: relative; overflow: hidden; isolation: isolate; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(1.75rem, 3vw, 3rem); border-radius: 12px; background: var(--navy); color: white; }
+    .brief-copy { position: relative; z-index: 1; max-width: 69%; }
+    .brief h1 { text-wrap: pretty; }
+    .brief .lede { font-size: 1.0625rem; line-height: 1.5; margin-top: 1.125rem; color: #d7e2eb; }
+    .atlas { margin-top: 2rem; }
+    .borough-map { position: absolute; z-index: -1; width: 35%; top: 9%; right: 1.5%; }
+    .borough-map path { fill: var(--land); stroke: var(--navy); stroke-width: 1.2; }
+    .land-11 { --land: #bccee1; }
+    .land-4 { --land: #819db9; }
+    .land-1 { --land: #54738f; }
+    .land-0 { --land: #27455f; }
+    .atlas figcaption { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.5rem; padding-top: 1rem; border-top: 1px solid #52687b; font-size: .8125rem; }
+    .atlas strong { font-weight: 500; color: #d7e2eb; }
+    .atlas ul { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
+    .atlas li { display: inline-flex; align-items: center; gap: .34rem; }
+    .atlas li i { width: .5rem; height: .5rem; background: var(--land); border: 1px solid #afc1d0; }
+    .offer { display: flex; flex-direction: column; justify-content: center; }
+    .offer h2 { font-size: 1.5rem; }
+    .offer .price { padding-top: 1.25rem; border-top: 1px dashed var(--control); }
+    .snapshot { margin-top: 1.125rem; background: transparent; color: var(--navy); padding: 1.25rem 0 1.75rem; border-bottom: 1px solid var(--control); border-radius: 0; }
+    .snapshot > p { display: flex; align-items: center; gap: 1rem; color: var(--soft); }
+    .snapshot > p::after { content: ""; flex: 1; height: 1px; background: var(--control); }
+    .snapshot time { font-size: .82rem; }
+    .snapshot dl > div { border-color: var(--control); }
+    .snapshot dt { color: var(--soft); }
+    .sample-head { align-items: center; }
+    .sample-head figure { padding: 1.15rem 1.4rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+    .plot { --rows: .5rem; --mark: .5rem; height: 7.25rem; }
+    .cutoff { position: absolute; left: calc(14 / 52 * (100% - var(--mark))); margin-left: .5rem; font-size: .75rem; color: var(--soft); }
+    .day i { outline: 1px solid transparent; }
+    .key span:last-child { flex-basis: 100%; padding-top: .5rem; border-top: 1px solid var(--line); margin-top: .4rem; }
+    .pro { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; background: #e9eff4; color: var(--navy); }
+    .directory { width: 4.5rem; margin: -.4rem 0 .7rem -.5rem; }
+    .availability { position: absolute; right: 1.5rem; top: 1.5rem; padding-bottom: .15rem; border-bottom: 2px solid #91a9be; font-size: .85rem; font-weight: 500; }
+    .pro p { max-width: 28ch; margin-top: .5rem; }
+    .pro small { display: block; width: 100%; margin-top: 1.25rem; padding-top: .8rem; border-top: 1px solid var(--control); color: var(--soft); }
+    .contact { gap: 1.75rem 3rem; grid-template-columns: 1.3fr 1fr; }
+    .contact h2 { max-width: 26ch; }
+    .reach { position: relative; justify-content: flex-start; flex-wrap: wrap; align-content: flex-end; padding: 3.25rem 0 0 2.25rem; border-left: 1px dashed var(--control); gap: .5rem 1rem; }
+    .postmark { position: absolute; top: -.35rem; left: 2.25rem; width: 5.6rem; color: #617a91; transform: rotate(-5deg); }
+    .mail { font-size: clamp(1.12rem, 1.65vw, 1.5rem); letter-spacing: -.02em; }
+    @media (max-width: 72rem) and (min-width: 56.01rem) {
+      .brief-copy { max-width: 68%; }
+      .borough-map { right: 0; width: 33%; }
+    }
+
+    @media (max-width: 64rem) {
+      .name { display: none; }
+      .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 22rem); column-gap: .875rem; }
+      .plans { grid-template-columns: minmax(0, 1fr); }
+      .contact { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (max-width: 56rem) {
+      .hero { grid-template-columns: minmax(0, 1fr); padding-block: 2.5rem 3rem; }
+      .hero h1 { max-width: 15em; }
+      .hero { row-gap: .75rem; padding-bottom: 0; }
+      .brief-copy { max-width: 70%; }
+      .borough-map { width: 33%; }
+      .offer { display: block; }
+      .reach { border-left: 0; border-top: 1px dashed var(--control); padding: 1rem 0 0; }
+      .postmark { position: static; }
+      .snapshot dl { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 1.75rem; }
+      .snapshot dl > div:nth-child(odd) { padding-left: 0; border-left: 0; }
+      .snapshot dd { font-size: clamp(1.75rem, 8vw, 2.5rem); }
+      .sample-head, .covers { grid-template-columns: minmax(0, 1fr); }
+      .sample, .covers, .pricing { padding-top: 4.5rem; }
+      .contact { margin-block: 4.5rem 3rem; }
+      .bar { flex-direction: column; align-items: stretch; }
+      .tabs label { min-height: 2.75rem; }
+      .picks label { flex: 1; }
+      .picks select { flex: 1; min-width: 0; }
+
+      table, tbody, .detail, .detail > td { display: block; }
+      colgroup { display: none; }
+      thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .record + .record, .record:first-of-type { border-top: 1px solid var(--line); }
+      .record:first-of-type { border-top: 0; }
+      .lead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.625rem 1rem; padding: 0.5rem 1rem 1rem; transition: background-color 200ms var(--ease); }
+      .js .lead:hover, .record.open .lead { background: var(--hover); }
+      .lead > *, .lead > th { padding: 0; border: 0; }
+      .lead > td { grid-column: 1 / -1; }
+      .lead > th { display: flex; align-items: center; grid-area: 1 / 1; }
+      .lead > .sev { grid-area: 1 / 2; align-self: center; }
+      .lead > .place { grid-row: 2; font-size: 1rem; }
+      .lead > .due { grid-row: 3; }
+      .place .strong, .place .sub, .due time, .due .sub { display: inline; }
+      .place .sub { font-size: 0.9375rem; }
+      .due time { margin-right: 0.5rem; font-size: 0.875rem; }
+      .due .sub { font-size: 0.875rem; }
+      .toggle { min-height: 2.75rem; }
+      .toggle .data { font-size: 0.875rem; }
+      .lead th .sub { padding-left: 0.625rem; white-space: nowrap; }
+      .severity { justify-content: flex-end; }
+      .severity .sub { display: none; }
+      .lead > [data-label] { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); }
+      .lead > [data-label]::before { content: attr(data-label); color: var(--soft); }
+      .drawer dl { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 0.25rem 1rem 1.25rem; }
+    }
+
+    @media (max-width: 40rem) {
+      .wrap { width: calc(100% - 2rem); }
+      .hero { padding-top: .5rem; }
+      .brief { padding: 1.35rem; }
+      .brief-copy { max-width: none; }
+      .brief .lede { font-size: 1rem; }
+      .atlas { position: relative; display: flex; align-items: center; gap: 1rem; margin-top: 1.2rem; padding-top: .875rem; border-top: 1px solid #52687b; }
+      .borough-map { position: static; flex: none; width: 4.25rem; }
+      .atlas figcaption { border: 0; padding: 0; font-size: .75rem; }
+      .atlas ul { display: grid; grid-template-columns: auto auto; gap: 0 0.8rem; }
+      .offer .price { padding-top: 0; border: 0; }
+      .offer ul { margin-block: .875rem; padding-top: .875rem; }
+      .sample-head figure { padding: 1rem; }
+      .postmark { display: none; }
+      .snapshot { padding-inline: 0; }
+      .links a:not([href="#contact"]) { display: none; }
+      .top .wrap { gap: 0.5rem; }
+      .top.past .wrap { justify-content: space-between; }
+      .top.past .links { margin-left: 0; }
+      .top .button { margin-left: 0; min-height: 2.75rem; }
+      .js .links { transform: translateX(calc(var(--cta) + 0.5rem)); }
+      .lede { margin-top: 1.25rem; font-size: 1.0625rem; }
+      .offer { padding: 1.5rem; }
+      .snapshot { padding: 1rem 0 1.5rem; }
+      .snapshot dl > div { padding-inline: 1rem 0; }
+      .snapshot dl > div:nth-child(odd) { padding-right: 1rem; }
+      .snapshot dt { font-size: 0.875rem; }
+      .plot { --mark: min(0.3125rem, 1.6%); height: 5rem; }
+      .day i { height: auto; aspect-ratio: 1; border-radius: 1px; }
+      .axis span:nth-child(3) { transform: translateX(-50%); }
+      .axis span { left: calc(var(--d) / 52 * (100% - 0.3125rem)); }
+      .picks { flex-direction: column; gap: 0.625rem; }
+      .picks label { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 0; }
+      .tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .tabs label { padding-inline: 0.25rem; }
+      .foot { flex-direction: column-reverse; padding-block: 1rem; }
+      .foot .button { width: 100%; }
+      .kind { grid-template-columns: minmax(0, 1fr); }
+      .core { grid-template-columns: minmax(0, 1fr); padding: 1rem 1rem 1.75rem; }
+      .pro { padding: 1.25rem 1rem; }
+      .contact { padding: 1.5rem; }
+      .reach { flex-flow: column nowrap; align-items: flex-start; gap: 0.75rem; }
+      footer .wrap { flex-direction: column; }
+      footer li a { min-height: 2.75rem; min-width: 2.75rem; }
+    }
+
+    @media (max-width: 23rem) {
+      .top.past .back span { display: none; }
+      .js .top:not(.past) .button { position: absolute; right: 1rem; }
+      .js .top:not(.past) .links { transform: none; }
+      .back { min-width: 2.75rem; }
+      .snapshot dd { font-size: 1.5rem; }
+      .lead > th { flex-direction: column; align-items: flex-start; }
+      .lead th .sub { margin-top: -0.75rem; padding-left: 1.75rem; }
+    }
+
+    @media screen and (prefers-reduced-motion: no-preference) {
+      html { scroll-behavior: smooth; }
+      .hero > * { animation: rise 400ms var(--ease) both; }
+      .hero > .offer { animation-delay: 80ms; }
+      .button { transition: background-color 200ms var(--ease), border-color 200ms var(--ease), transform 200ms var(--ease), opacity 300ms var(--ease), visibility 300ms; }
+      .button:active { transform: scale(0.97); }
+      .links { transition: transform 300ms var(--ease); }
+      .tabs::before { transition: transform 220ms var(--ease); }
+      .toggle svg { transition: transform 220ms var(--ease); }
+      .drawer { transition: grid-template-rows 220ms var(--ease), visibility 220ms; }
+      .copy span { transition: opacity 200ms var(--ease), transform 200ms var(--ease); }
+      .copy span + span { transform: translateY(6px); }
+      .copy.done span { transform: translateY(-6px); }
+      .copy.done span + span { transform: none; }
+      .js .reveal { opacity: 0; transform: translateY(12px); }
+      .js .reveal.seen { opacity: 1; transform: none; transition: opacity 400ms var(--ease), transform 400ms var(--ease); }
+      .js .waiting .record { opacity: 0; }
+      .js .reveal:focus-within { opacity: 1; transform: none; }
+      .record.enter { animation: rise 400ms var(--ease) both; animation-delay: calc(var(--i) * 30ms); }
+      @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top" id="top">
+    <div class="wrap">
+      <a class="back" href="/" aria-label="Back to naijei.com">← <span>naijei.com</span></a>
+      <p class="name">NYC Violation-Deadline Lead Feed</p>
+      <nav class="links" aria-label="Page">
+        <a href="#sample">Sample records</a>
+        <a href="#coverage">Coverage</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <a class="button" href="https://buy.stripe.com/5kQ8wR42ufivb5M0hP9EI00">Subscribe · $49/mo</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="hero" id="hero">
+        <div class="brief">
+          <div class="brief-copy"><h1>Reach NYC property owners before their violation deadlines</h1>
+          <p class="lede">Get hearing dates, cure deadlines, and matched owner or agent contacts in one daily CSV. For expediters, OATH hearing reps, and violation-removal firms.</p></div>
+          <figure class="atlas"><svg class="borough-map" viewBox="0 0 385 400" aria-hidden="true"><path class="land-0" d="M67.4,245.7 66.3,245.3 66.0,243.2 68.7,244.0ZM119.1,239.7 121.3,239.8 124.3,242.5 125.1,241.9 125.5,243.0 126.2,242.5 126.7,244.0 125.9,244.8 127.1,244.7 125.2,245.3 127.2,245.2 125.4,246.1 127.3,246.0 125.2,246.5 125.7,248.6 125.0,249.4 127.0,249.5 125.0,249.7 125.9,249.9 125.0,250.0 125.3,255.5 128.6,256.8 125.3,255.8 125.8,260.5 127.5,263.5 130.4,265.3 129.5,266.3 131.1,266.2 130.6,266.8 136.3,275.8 138.1,277.0 138.4,281.8 139.2,282.4 132.6,289.3 130.6,291.9 131.1,292.6 126.7,297.1 126.9,298.4 124.0,300.6 125.0,301.4 123.9,300.6 121.5,304.2 120.3,304.3 116.6,308.4 116.4,310.0 115.7,309.5 113.2,311.6 111.2,315.1 109.5,315.7 108.7,318.4 106.7,319.0 106.3,321.4 105.1,321.1 104.0,323.7 102.3,322.7 98.6,328.2 96.1,328.2 92.2,331.0 86.6,340.0 82.5,344.6 81.1,343.9 80.1,339.4 84.5,339.1 88.8,333.5 87.4,330.2 85.1,329.1 82.3,329.9 82.5,331.0 81.8,329.9 81.2,330.6 82.0,331.4 80.7,331.4 81.5,332.0 80.1,331.6 80.9,332.4 80.2,331.9 80.5,333.1 79.5,332.4 80.2,333.2 79.5,332.5 79.8,333.9 78.9,333.2 79.5,337.7 78.9,337.0 79.3,337.7 77.9,337.6 74.2,340.2 69.6,345.2 65.5,346.5 60.3,350.1 58.9,349.9 55.2,353.5 52.9,352.2 50.4,353.4 43.4,361.6 40.4,360.4 40.6,359.0 35.1,360.0 28.4,367.5 23.4,368.9 19.3,368.8 15.6,370.4 13.5,372.6 7.3,373.5 4.5,370.1 3.0,363.5 6.7,357.1 6.3,356.2 7.2,357.1 6.7,356.2 7.7,356.2 7.7,355.0 9.1,356.4 8.7,355.3 9.9,355.2 9.6,354.5 11.8,354.3 13.5,352.7 11.4,351.7 10.7,348.5 12.4,343.1 12.0,340.1 9.8,337.9 9.6,334.3 8.0,332.4 11.1,328.2 11.9,329.0 13.1,328.4 15.8,325.9 15.8,324.3 17.9,324.1 19.6,321.4 21.2,320.7 26.2,321.1 27.7,322.2 27.6,321.0 28.3,321.9 29.5,321.5 32.2,319.0 37.3,296.6 37.1,291.7 41.9,285.1 38.3,274.9 38.6,270.5 39.9,267.8 39.1,261.8 39.7,255.5 43.3,251.2 43.8,249.3 49.2,244.0 50.4,243.3 51.2,245.0 51.1,242.9 53.6,243.2 53.6,242.3 53.9,245.3 54.1,244.3 56.0,244.9 57.4,242.4 59.4,244.4 58.3,246.5 59.6,244.7 59.5,245.4 62.6,245.7 62.9,244.8 64.2,247.0 64.3,246.0 64.4,247.1 64.8,246.1 65.9,246.4 65.5,248.0 66.4,247.5 66.8,248.3 67.1,247.0 67.5,248.9 67.7,248.0 68.9,248.8 69.0,247.6 69.9,249.1 70.6,247.7 70.6,249.3 71.8,249.5 72.2,248.5 72.9,249.0 72.8,247.5 74.1,249.2 74.4,248.1 74.7,249.2 74.5,248.0 77.8,247.9 78.9,246.7 84.2,245.3 87.4,245.8 87.6,246.7 87.8,245.9 89.1,247.6 89.5,245.8 91.0,246.8 91.9,245.7 93.8,245.9 93.8,245.0 94.4,245.7 94.2,244.9 94.7,245.6 94.6,244.7 95.6,245.6 95.7,244.3 96.9,244.8 97.9,243.3 100.7,242.1 108.0,242.5 116.8,239.1Z"/><path class="land-1" d="M283.6,286.7 286.4,289.2 285.3,289.4 286.4,289.9 286.4,290.9 284.8,291.3 285.7,291.7 283.3,291.3 281.5,288.6 280.5,289.2 278.8,288.0 282.1,285.5ZM299.2,278.4 301.6,280.6 300.4,283.9 298.1,280.4ZM286.5,277.0 284.2,277.3 286.4,273.1 287.9,274.8 287.8,276.4ZM312.1,275.4 312.5,276.7 311.5,275.8 312.1,277.0 310.2,278.6 305.3,278.3 304.7,276.3 307.1,273.2 309.0,273.1ZM330.5,269.7 331.5,270.1 331.6,271.6 334.8,272.7 334.0,274.3 335.0,272.6 337.9,273.4 344.5,271.7 346.3,275.8 349.6,279.8 349.7,284.3 348.3,285.6 347.2,285.2 348.4,285.7 349.7,284.5 350.0,287.2 344.0,287.3 339.3,290.2 334.1,289.5 324.4,290.8 299.1,296.8 285.5,302.0 266.2,311.8 261.8,312.8 261.1,313.8 244.6,320.1 236.6,321.4 214.1,332.6 213.9,333.6 214.5,322.3 223.7,316.2 229.4,315.0 233.2,313.1 233.2,312.3 236.6,315.0 240.2,314.9 243.7,312.9 244.1,311.3 246.2,309.9 251.7,309.9 251.6,310.6 252.0,309.7 256.2,309.7 274.4,298.0 281.9,298.2 289.1,295.6 291.6,293.6 293.8,293.9 299.1,289.6 300.4,289.7 300.5,288.5 300.6,289.5 300.8,288.4 301.6,289.1 301.8,287.9 304.2,289.3 304.4,290.4 304.3,289.4 305.4,289.4 302.9,287.4 304.2,286.2 306.6,288.7 306.6,287.1 304.7,285.0 306.2,283.3 313.3,282.3 317.2,279.4 314.7,283.0 314.2,286.2 314.8,286.9 314.8,285.7 315.1,286.9 315.5,284.0 319.3,280.0 319.1,277.5 322.6,273.7 325.5,274.4 325.2,275.7 324.3,274.1 325.2,278.4 322.8,281.9 321.5,281.6 320.3,283.0 320.7,284.2 321.6,285.0 325.0,280.7 325.9,283.9 329.6,284.2 327.5,282.7 329.0,274.0 326.8,272.1 326.3,273.3 325.5,271.8 326.0,270.2ZM330.5,269.1 325.6,268.1 329.1,263.8 330.0,264.1ZM309.7,258.1 311.1,259.2 308.7,261.0 312.5,260.1 309.5,261.9 308.3,265.9 307.0,264.6 307.3,268.2 306.4,270.3 304.8,270.4 305.0,268.3 303.1,263.5 303.5,261.2 308.1,258.5 307.6,258.0ZM299.4,256.4 299.1,258.2 299.8,257.2 300.6,260.5 300.1,263.6 300.9,267.9 298.7,261.3 297.0,259.0 298.9,259.2 297.3,258.3 296.6,255.2 298.1,254.8ZM292.5,247.9 294.1,256.0 297.4,260.5 295.5,262.3 297.7,263.3 296.3,266.8 297.2,269.6 298.8,269.4 297.4,270.8 297.9,273.1 298.5,272.5 298.3,274.8 296.5,277.7 295.8,282.8 294.0,286.8 286.5,287.0 284.9,286.2 286.5,284.2 289.4,284.3 290.8,282.7 291.7,283.9 292.3,282.2 293.8,282.2 291.8,281.5 295.1,273.0 294.2,271.4 293.7,274.8 291.1,269.8 289.9,270.4 287.5,269.0 285.4,269.6 285.8,258.6 287.3,253.4 285.8,248.3 286.6,247.9 289.4,250.6 290.8,250.7 291.8,250.3 292.0,247.0ZM294.5,104.9 299.0,108.4 300.0,107.5 304.6,109.2 310.6,109.6 311.9,110.4 311.6,113.1 313.0,115.7 314.7,114.4 319.9,113.5 318.7,113.1 320.4,113.7 321.1,111.1 319.4,110.3 322.0,108.8 323.7,109.0 327.9,116.0 325.4,117.5 324.1,116.0 329.5,124.0 330.5,123.6 329.5,124.0 331.6,128.9 335.9,134.6 338.4,135.7 341.0,139.6 344.0,141.7 345.3,144.2 338.3,134.5 338.0,131.0 339.4,129.5 338.0,125.5 341.2,120.9 373.4,147.1 374.3,149.3 375.2,159.4 370.1,169.5 362.9,171.1 354.9,174.5 357.2,185.2 358.0,212.0 356.7,216.8 356.2,226.6 358.3,236.4 351.7,238.4 347.4,240.9 346.9,246.9 348.4,251.2 346.7,251.3 347.8,249.3 345.7,248.8 345.9,247.8 345.2,249.5 343.9,249.8 344.8,248.4 343.7,249.7 344.3,246.6 343.5,244.1 342.5,242.4 338.5,240.1 343.4,245.7 342.7,251.0 331.6,256.3 327.8,264.6 327.1,261.4 324.8,265.2 327.1,261.4 324.2,258.0 322.1,258.1 318.1,264.5 318.6,267.2 321.0,270.2 314.0,275.5 311.7,273.1 307.7,271.7 311.8,262.3 315.1,262.3 319.8,255.6 315.2,252.0 309.5,254.9 314.4,252.0 313.4,250.6 296.0,241.4 294.0,238.9 292.5,233.4 293.2,229.9 295.7,228.3 300.6,228.8 295.7,227.4 292.4,229.3 291.5,233.3 292.7,239.9 290.7,238.1 290.5,239.6 289.1,238.9 287.5,236.7 287.0,234.8 288.8,232.8 286.6,234.2 288.8,231.8 288.0,229.5 288.7,231.7 286.9,233.8 286.2,231.5 286.8,232.7 286.4,231.2 287.5,230.9 285.8,231.0 287.4,239.4 285.2,239.8 284.3,239.3 282.2,227.2 281.5,228.9 284.1,242.1 275.0,243.3 273.1,240.4 275.1,236.9 273.0,237.7 270.7,237.0 267.1,232.5 268.2,230.7 267.2,230.4 268.2,230.8 267.4,232.0 265.9,230.8 269.6,229.2 269.1,226.3 270.9,225.9 269.6,219.0 267.7,219.4 266.4,212.4 265.3,209.6 264.0,210.0 262.0,198.3 258.6,199.2 248.1,207.9 247.8,207.3 246.2,208.7 245.1,207.0 243.6,209.6 240.4,204.7 240.4,201.6 237.3,199.2 238.3,197.8 233.3,194.1 234.0,193.1 232.6,192.0 233.3,191.0 226.5,185.8 227.3,184.8 225.0,180.7 227.4,179.9 226.3,179.6 224.3,174.4 224.8,173.2 227.6,173.2 224.5,172.4 221.6,169.1 215.7,167.1 213.3,162.4 210.4,161.0 213.4,159.4 215.3,156.2 214.4,155.9 212.6,159.5 209.6,160.6 205.2,158.9 200.5,160.5 199.3,159.8 201.1,155.7 200.6,155.1 201.8,154.7 201.2,154.2 202.0,154.4 201.5,153.9 203.1,151.0 205.6,151.9 203.5,150.2 204.3,150.3 212.1,137.2 214.5,134.1 217.8,132.3 218.1,131.0 215.9,129.2 216.8,126.2 218.5,125.1 222.0,126.5 229.7,119.8 234.6,113.8 241.0,115.5 243.9,118.5 242.0,121.0 240.4,121.1 239.5,123.2 240.3,121.8 245.0,119.7 243.8,120.7 244.3,122.0 244.8,121.5 244.3,122.1 245.1,121.3 245.8,121.8 246.1,120.9 246.8,121.5 245.9,121.9 247.1,124.7 246.2,125.8 246.7,128.0 247.8,125.4 248.3,129.2 252.0,128.7 251.3,123.5 255.5,123.0 254.8,120.9 257.8,122.1 260.5,118.2 261.4,118.8 262.7,117.0 261.4,119.0 262.3,120.2 259.6,122.8 271.3,130.4 270.4,132.0 269.2,132.0 270.5,133.3 266.2,135.2 268.8,139.3 270.0,137.5 270.3,138.7 269.2,139.0 270.3,139.7 268.9,139.4 274.2,141.6 274.8,140.1 273.3,140.8 274.8,140.0 275.6,141.0 282.0,135.8 281.7,134.8 278.4,136.3 276.2,135.1 275.6,132.5 274.9,132.4 275.6,131.6 273.8,130.7 275.4,129.2 275.4,125.2 274.9,123.9 273.7,124.4 274.8,123.8 273.1,124.2 275.0,123.6 273.6,123.6 275.0,123.4 274.1,122.5 275.2,121.5 271.2,121.7 268.3,118.6 269.3,117.3 272.8,116.2 271.5,115.9 272.9,113.7 272.2,111.1 272.9,110.3 275.3,111.7 275.6,109.9 277.2,109.2 279.0,110.3 279.2,109.2 279.9,109.7 279.5,108.6 280.3,109.9 281.1,107.9 282.8,107.2 281.2,108.0 283.4,111.3 283.2,115.5 284.3,115.0 286.1,116.0 287.1,115.4 287.2,113.5 289.5,112.1 288.5,108.6 291.4,108.2Z"/><path class="land-11" d="M263.3,298.0 261.3,297.6 260.5,293.8 263.7,289.4 265.8,290.3 267.2,292.8 265.8,296.5ZM227.9,282.6 230.3,283.9 232.4,287.4 232.5,289.3 231.0,289.7 226.6,284.6 226.4,283.4ZM273.1,284.6 270.2,285.7 267.7,285.4 265.7,282.0 267.2,280.0 271.5,280.6 274.2,283.3ZM261.5,276.5 260.6,278.1 259.3,272.9 260.6,273.7ZM271.2,268.0 271.1,270.6 273.1,270.6 272.2,269.8 272.9,268.9 274.9,268.9 274.6,273.2 271.2,276.8 270.0,276.5 268.5,272.3 270.4,270.6 269.0,267.3ZM279.4,266.6 278.4,269.1 280.7,270.7 282.6,270.0 280.9,277.3 276.6,279.1 273.5,276.2 276.2,274.1 275.9,271.2 277.3,266.6ZM285.8,258.6 285.2,269.6 282.9,268.5 284.8,266.6 284.7,259.8ZM260.7,267.3 255.8,268.6 258.1,261.4 263.4,257.7 264.7,259.6 263.8,266.0ZM276.5,256.6 274.8,259.1 276.5,258.8 279.0,261.8 270.2,264.6 267.3,266.6 265.6,266.5 265.3,265.3 267.0,265.4 267.3,260.9 265.7,261.6 265.8,259.4 267.7,260.0 270.3,256.6 272.0,257.9 271.8,256.8 274.2,257.5 275.7,256.1ZM283.9,254.8 280.7,260.6 278.4,255.9 283.0,253.3ZM276.6,254.0 275.6,255.7 269.0,255.4 270.6,251.3 276.9,248.1 279.0,250.0 278.0,253.0ZM204.8,159.5 210.0,161.5 209.7,163.7 210.7,161.7 210.9,162.7 211.4,162.0 212.8,162.8 215.7,167.8 221.6,169.9 224.7,177.1 221.9,178.4 221.5,180.2 219.6,180.8 220.3,181.9 218.9,184.4 219.8,184.0 220.9,186.4 219.9,183.0 220.8,182.4 220.5,180.9 222.1,180.3 222.3,179.0 225.4,178.8 225.8,179.6 224.5,180.6 227.3,184.8 226.5,185.8 233.3,191.0 232.6,192.0 234.0,193.1 233.3,194.1 238.3,197.8 237.3,199.2 240.4,201.6 240.4,204.7 243.6,209.6 245.1,207.0 246.2,208.7 251.6,205.8 258.6,199.2 262.4,198.7 264.0,210.0 265.3,209.6 266.4,212.4 267.7,219.4 269.6,219.0 270.9,225.9 269.1,226.3 269.6,229.2 265.9,230.8 265.8,232.0 270.0,237.6 269.1,240.8 269.9,243.7 266.1,244.7 263.5,246.9 264.2,248.0 262.2,246.1 255.0,234.1 261.4,247.9 262.6,248.6 258.3,249.9 255.6,247.8 253.2,243.7 250.9,243.4 249.4,240.0 247.2,238.7 248.7,241.6 248.3,240.8 249.1,240.7 249.2,242.4 256.5,250.5 252.2,254.9 252.8,257.3 252.1,257.9 251.2,256.8 249.6,257.3 246.3,261.3 244.0,262.4 230.3,254.0 229.5,254.5 239.7,260.7 239.2,261.4 240.7,263.2 243.6,263.3 244.0,269.4 247.3,270.9 245.2,272.3 247.2,271.4 248.1,272.1 245.7,276.3 241.3,277.4 240.3,271.9 239.5,271.8 240.3,273.0 235.3,266.9 235.9,268.4 235.2,267.3 234.8,267.8 239.7,273.0 240.1,277.2 237.7,277.9 237.2,276.6 235.4,276.4 235.8,277.5 235.2,276.5 234.6,276.9 235.6,278.6 232.1,278.7 229.8,274.5 231.5,272.0 231.7,269.1 230.6,270.9 230.1,270.4 230.7,271.8 229.1,273.2 229.0,275.5 228.2,275.1 229.0,275.9 228.1,275.4 231.5,279.7 235.1,279.9 234.0,280.5 235.2,280.8 242.0,279.0 246.4,279.3 251.9,277.3 256.8,295.5 254.8,299.8 244.2,302.7 241.8,293.1 238.3,293.8 236.8,292.8 236.9,293.7 233.5,294.5 233.1,287.1 231.1,283.3 226.8,280.5 224.5,282.4 221.0,278.7 219.7,279.7 220.4,280.7 223.0,282.3 231.7,291.8 228.3,294.6 224.6,294.9 222.4,293.1 225.2,290.1 222.0,292.3 220.7,291.2 221.1,287.4 219.4,286.7 220.3,291.5 221.3,292.3 220.3,293.8 222.1,293.7 224.3,295.8 232.2,294.5 232.9,296.9 229.6,297.1 230.9,297.8 233.2,297.3 233.5,298.3 224.8,296.7 205.4,297.2 205.5,298.1 212.6,299.0 219.4,298.8 220.4,303.3 217.8,304.1 211.5,303.6 189.2,307.7 185.7,307.3 185.3,309.1 185.1,307.5 172.8,309.1 172.2,306.8 166.1,304.4 165.5,301.7 166.5,299.8 170.1,298.1 175.4,298.6 182.0,300.9 183.5,298.4 182.2,300.2 179.8,298.9 180.7,295.8 177.2,297.9 174.1,297.2 174.0,296.2 175.5,295.1 174.5,294.4 178.2,292.2 175.6,293.5 177.3,291.6 173.9,294.2 175.6,292.5 174.6,291.7 176.1,289.6 174.0,289.8 175.3,287.9 173.5,288.8 171.8,285.7 166.9,281.6 154.1,278.0 150.1,274.0 147.2,269.0 146.3,264.1 146.7,255.6 149.5,247.9 148.2,247.3 149.6,247.7 150.3,246.4 149.6,245.5 151.4,243.2 152.6,243.8 153.8,242.3 155.3,243.4 156.7,241.4 154.5,239.2 157.0,241.1 157.7,240.7 156.6,239.8 158.0,240.2 156.7,237.3 158.0,237.1 157.2,236.4 158.9,237.1 157.2,235.7 160.0,237.4 158.2,235.5 160.0,235.6 158.7,234.5 159.7,234.9 159.7,233.8 161.7,235.1 160.8,233.4 162.2,234.6 162.7,233.9 160.9,232.4 163.0,233.4 161.4,231.6 163.6,232.7 162.4,230.7 164.1,232.0 164.5,231.4 162.5,229.8 163.8,228.7 166.3,230.3 166.8,229.6 164.8,228.0 165.7,227.6 168.4,229.7 169.2,228.8 167.3,227.2 167.8,226.4 171.3,228.0 170.2,226.6 171.9,227.3 169.1,225.1 171.8,226.9 170.9,224.9 173.4,226.8 174.5,225.4 172.2,223.6 174.9,221.9 175.0,219.1 174.0,221.6 172.3,222.8 170.3,222.3 169.5,224.0 170.6,219.7 169.1,223.1 169.5,221.7 167.6,221.8 166.5,224.8 162.9,225.0 161.2,219.1 162.5,219.6 163.2,225.0 166.0,224.3 167.3,221.3 166.4,220.0 164.7,220.7 166.3,219.9 164.0,219.8 164.7,218.6 163.7,219.6 165.5,217.6 164.1,218.6 163.3,217.9 164.2,216.4 161.6,218.5 162.6,217.3 161.5,216.0 162.2,214.8 160.8,214.2 162.0,213.0 161.3,212.0 165.6,208.5 166.1,209.1 164.7,210.2 165.5,211.3 167.7,208.8 167.0,207.8 166.2,208.3 168.9,206.1 170.3,206.2 172.2,202.5 173.6,202.7 173.0,200.7 177.8,190.2 188.7,188.7 189.3,191.2 190.3,189.9 189.7,191.6 190.7,191.4 190.3,192.3 191.3,192.6 190.5,194.4 191.5,192.9 192.7,193.9 192.2,192.6 193.8,194.1 192.4,191.6 194.6,193.6 192.4,191.1 195.0,192.5 191.2,188.7 192.6,188.6 191.2,187.3 193.6,188.9 192.7,186.0 194.2,189.7 196.0,191.0 194.8,189.6 194.3,184.8 196.1,179.1 199.0,174.6 199.6,171.9 202.4,172.3 199.9,171.2 199.5,164.0 202.1,160.4Z"/><path class="land-4" d="M166.9,207.7 166.0,208.1 168.6,206.0ZM144.8,202.7 145.7,202.9 144.5,204.2 142.2,202.9 143.3,201.9ZM173.3,201.8 173.7,202.3 171.0,201.3 171.2,200.6ZM163.0,199.9 166.3,200.6 165.3,201.1 166.3,201.9 166.0,203.5 162.8,205.6 164.1,206.0 162.5,206.9 162.7,205.6 159.1,207.8 158.8,209.1 159.0,207.9 157.0,207.9 156.5,206.2 161.0,200.1ZM147.4,193.3 148.9,194.6 147.8,195.7 146.6,194.4 147.5,196.1 146.3,197.2 144.9,195.8ZM177.3,191.7 176.4,193.3 175.4,192.7 176.8,191.1ZM213.2,133.1 206.0,143.7 199.9,150.5 211.2,132.5 214.3,129.7ZM226.9,105.1 231.5,109.7 232.0,111.3 231.1,112.9 224.8,121.4 222.4,122.7 217.7,120.8 217.3,118.5 219.5,114.9 221.3,113.5 223.7,114.0 224.1,113.1 222.5,113.8 222.9,105.5 224.3,104.1ZM223.5,37.4 226.2,38.1 227.0,41.4 227.9,40.9 227.2,39.3 228.8,41.3 229.4,40.1 232.8,40.8 234.2,42.8 232.8,47.2 231.5,49.2 230.5,49.1 230.9,50.2 228.1,54.0 226.7,52.9 227.6,54.5 221.3,65.9 217.8,74.8 218.2,97.4 221.7,104.9 221.6,109.5 212.2,120.5 211.8,122.4 213.1,126.8 212.4,128.2 193.4,155.4 192.6,162.5 191.3,162.4 192.4,162.7 191.3,162.9 193.3,169.9 189.8,183.9 186.8,185.4 175.5,186.5 173.4,188.0 173.2,189.7 172.0,189.1 172.2,189.8 171.1,189.8 171.9,190.7 170.6,190.2 171.3,191.4 170.4,190.4 169.8,190.8 170.5,191.9 169.7,190.9 168.0,192.3 169.0,192.7 168.6,193.4 167.8,192.4 166.7,192.7 167.0,193.9 164.1,193.8 161.2,188.7 162.3,182.7 163.1,183.3 163.3,182.2 162.3,182.5 163.0,177.6 165.4,177.4 164.5,175.9 165.5,176.1 166.4,171.2 164.0,170.8 166.5,170.7 166.6,169.1 164.6,168.9 164.8,167.0 166.7,167.2 166.9,164.9 164.8,164.6 167.0,164.5 166.1,164.0 167.0,163.8 167.2,159.5 165.7,158.1 167.8,158.1 166.1,157.2 167.8,157.4 168.1,156.2 166.1,155.6 168.2,155.3 168.4,154.5 166.3,153.8 167.9,153.7 166.4,152.9 168.0,152.8 166.6,152.0 168.1,151.9 166.7,151.1 168.6,148.0 167.5,147.4 168.6,147.9 171.0,143.1 169.5,141.8 171.6,141.6 172.6,139.8 171.1,138.9 172.7,139.6 173.2,138.8 171.8,137.8 173.5,138.1 172.1,136.9 174.5,138.0 172.7,136.2 174.9,137.1 175.4,136.2 173.2,134.9 175.5,135.9 176.0,135.1 173.8,133.8 176.1,134.8 176.6,134.0 174.4,132.7 176.2,133.4 176.5,132.8 174.9,131.9 176.7,132.5 177.6,131.0 176.1,130.0 177.9,130.2 176.4,129.2 178.1,130.1 176.8,128.8 178.3,129.5 179.4,127.8 181.7,123.8 179.9,123.9 181.6,123.6 183.9,118.8 183.5,118.1 182.8,118.9 183.5,118.0 184.0,118.7 184.5,117.7 183.6,117.8 184.5,117.7 201.8,86.9 201.3,85.6 202.2,86.2 201.3,84.9 206.8,77.2 210.3,67.1 209.7,61.3 213.1,58.3 219.5,46.2 221.1,40.3ZM236.7,39.0 235.2,42.2 233.9,40.4 230.6,39.1 234.3,36.1Z"/><path class="land-4" d="M248.7,107.0 259.8,113.7 260.8,116.4 260.2,117.5 255.7,118.8 248.5,117.0 246.0,112.2 246.7,108.7ZM242.3,103.7 243.6,105.1 241.1,106.5ZM306.7,69.1 303.5,69.3 303.6,68.4ZM314.8,54.1 316.2,55.1 315.9,57.9 317.0,58.2 316.3,58.7 319.3,60.3 318.8,61.7 320.6,62.3 319.8,63.4 320.9,63.1 319.8,63.4 320.6,63.6 320.2,64.7 321.3,64.4 319.9,64.9 319.5,66.1 320.4,65.7 319.3,66.6 319.3,67.3 321.6,67.1 319.3,67.3 319.7,68.4 321.4,67.2 321.4,68.0 319.7,68.4 321.5,68.8 320.4,69.1 321.1,69.5 319.7,73.8 317.7,73.0 317.8,71.2 316.1,70.1 313.7,64.6 315.1,62.2 314.2,61.4 315.2,60.6 314.2,60.6 314.8,59.8 313.2,60.4 314.8,59.7 312.8,60.3 314.6,59.1 313.0,59.5 314.4,58.9 313.0,59.1 314.2,58.3 313.3,58.6 314.2,58.3 313.2,58.3 314.0,57.7 312.8,56.0 313.6,56.2 313.0,55.1 313.7,55.6 313.3,54.8 313.7,55.5ZM329.8,57.8 328.7,59.5 328.6,63.9 329.7,65.9 329.0,66.1 327.2,63.9 327.7,62.0 326.3,59.8 327.1,59.6 326.3,58.4 326.8,52.9 328.7,53.5 331.4,57.3ZM318.6,52.5 318.1,54.0 316.6,53.9ZM259.3,13.7 268.4,17.2 268.3,15.5 269.2,15.6 269.9,13.0 270.7,13.0 270.1,12.2 272.2,10.8 271.6,9.8 274.0,8.5 272.4,11.0 278.2,12.8 278.1,13.9 280.5,14.0 282.5,22.9 293.0,26.8 292.9,25.4 312.9,32.3 311.2,34.7 309.9,39.6 308.3,40.4 306.5,43.7 305.9,41.9 305.3,43.1 306.2,44.8 304.3,44.9 302.6,43.1 305.1,47.1 306.2,46.7 306.1,47.8 309.7,42.1 311.7,41.3 312.8,37.9 312.0,37.4 313.0,35.9 315.2,34.2 315.2,36.2 318.7,36.7 316.8,41.7 318.2,40.9 318.1,42.6 319.2,40.8 319.5,43.5 317.8,45.6 317.6,44.5 316.3,44.2 314.0,45.7 313.1,49.3 313.6,52.2 311.9,53.9 312.0,56.0 309.1,57.4 309.7,60.0 308.0,63.4 305.4,58.8 305.0,51.5 304.2,51.2 304.1,53.0 303.0,52.6 303.1,54.2 300.9,50.8 298.8,49.3 298.1,50.2 297.2,51.9 298.9,52.4 299.7,53.9 300.0,58.1 297.2,58.1 296.7,60.6 298.1,62.5 297.4,64.9 299.1,64.3 298.1,65.7 299.4,65.1 299.3,65.9 299.6,65.0 299.6,66.0 300.0,64.8 299.8,66.2 300.4,64.7 298.6,67.8 297.7,66.7 296.0,66.7 298.3,69.3 298.6,70.9 297.2,72.6 298.2,78.5 299.7,80.9 301.5,81.0 298.9,82.2 299.0,83.5 300.1,83.3 298.8,84.5 302.1,83.0 303.5,83.4 305.1,89.1 310.0,91.9 308.9,92.1 307.3,94.9 306.2,94.9 303.5,91.3 304.8,94.5 306.7,96.8 307.5,96.4 313.4,99.8 314.3,99.4 314.2,102.1 312.6,102.1 306.9,97.9 305.6,98.3 301.6,94.4 297.3,93.6 291.2,96.1 288.0,96.3 286.6,98.3 287.0,101.5 283.1,100.4 281.1,94.8 282.1,86.3 279.8,80.2 282.2,76.1 281.6,70.9 281.7,75.8 279.3,79.6 281.4,88.3 280.1,89.3 277.3,96.4 273.9,93.1 272.4,93.9 271.1,93.2 275.3,95.0 274.7,98.3 276.4,101.0 275.6,101.7 270.5,101.7 268.5,100.3 268.7,96.8 267.9,97.4 268.4,98.6 267.6,97.3 262.9,96.5 260.8,93.1 256.9,91.6 260.9,95.2 262.6,99.9 259.7,105.7 259.5,104.8 255.8,104.7 255.6,103.5 251.2,104.0 248.4,100.7 247.8,101.5 248.3,100.6 246.1,100.2 246.7,101.4 246.1,100.2 244.7,100.8 244.5,99.8 244.4,100.8 244.2,100.0 239.7,101.5 233.3,108.8 228.4,106.7 225.8,103.7 222.7,103.5 219.6,98.5 219.1,74.4 226.1,58.9 233.0,49.7 236.7,39.0 234.3,36.1 229.3,39.1 226.0,36.2 224.5,36.3 227.5,28.5 233.5,5.5 234.3,3.9Z"/></svg><figcaption><strong>Sample records by borough</strong><ul><li><i class="land-11"></i>Brooklyn <b>11</b></li><li><i class="land-4"></i>Bronx <b>4</b></li><li><i class="land-4"></i>Manhattan <b>4</b></li><li><i class="land-1"></i>Queens <b>1</b></li></ul></figcaption></figure>
+        </div>
+        <div class="offer card">
+          <h2>The daily feed</h2>
+          <ul class="checks">
+            <li><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.75 9.5 3.5 3.5 7-8"/></svg><span><strong>27,648</strong> active violation records</span></li>
+            <li><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.75 9.5 3.5 3.5 7-8"/></svg><span>DOB/ECB Class 1 and HPD Class C</span></li>
+            <li><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.75 9.5 3.5 3.5 7-8"/></svg><span>Owner and managing agent contacts, where matched</span></li>
+          </ul>
+          <p class="price">$49<span>per month</span></p>
+          <a class="button" href="https://buy.stripe.com/5kQ8wR42ufivb5M0hP9EI00">Subscribe for $49/month</a>
+          <a class="inspect" href="#sample">Inspect 20 sample records</a>
+        </div>
+      </div>
+
+      <section class="snapshot reveal" aria-label="Feed snapshot">
+        <p><strong>Feed snapshot</strong><time class="data" datetime="2026-12-28">December 28, 2026</time></p>
+        <dl>
+          <div><dt>active violations with at least 14 days before the hearing or cure deadline</dt><dd class="data" data-count="27648">27,648</dd></div>
+          <div><dt>distinct NYC properties in the snapshot</dt><dd class="data" data-count="6945">6,945</dd></div>
+          <div><dt>of violations matched to a registered managing agent or owner contact</dt><dd class="data" data-count="89.6">89.6%</dd></div>
+          <div><dt>maximum DOB/ECB Class 1 penalty</dt><dd class="data" data-count="57500">$57,500</dd></div>
+        </dl>
+      </section>
+
+      <section class="sample" id="sample" aria-labelledby="sample-title">
+        <div class="sample-head reveal">
+          <div>
+            <h2 id="sample-title">20 sample records</h2>
+            <p>Explore the hearing dates, penalties, and contacts in the sample. Open a row for the recorded violation description and business address.</p>
+          </div>
+          <figure>
+            <p class="plot-title" id="plot-title">Sample deadlines <span>One square per record</span></p>
+            <div class="plot" id="plot" role="img" aria-label="Deadlines of the 20 sample records, counted from December 28, 2026. Ten HPD records are due January 9, 12 days out. Ten DOB ECB records are due February 3 to February 18, 37 to 52 days out.">
+              <div class="early"></div><span class="cutoff" aria-hidden="true">14-day cutoff</span>
+              <div class="day" style="--d:12"><i data-id="19536845" data-a="HPD"></i><i data-id="19536846" data-a="HPD"></i><i data-id="19537219" data-a="HPD"></i><i data-id="19537224" data-a="HPD"></i><i data-id="19537237" data-a="HPD"></i><i data-id="19537242" data-a="HPD"></i><i data-id="19537380" data-a="HPD"></i><i data-id="19537405" data-a="HPD"></i><i data-id="19537406" data-a="HPD"></i><i data-id="19537436" data-a="HPD"></i></div>
+              <div class="day" style="--d:37"><i data-id="39213253K" data-a="DOB ECB"></i><i data-id="39213285P" data-a="DOB ECB"></i></div>
+              <div class="day" style="--d:39"><i data-id="39213348N" data-a="DOB ECB"></i></div>
+              <div class="day" style="--d:43"><i data-id="35729566N" data-a="DOB ECB"></i></div>
+              <div class="day" style="--d:44"><i data-id="35731490Z" data-a="DOB ECB"></i><i data-id="35731491K" data-a="DOB ECB"></i></div>
+              <div class="day" style="--d:51"><i data-id="35731586N" data-a="DOB ECB"></i><i data-id="39563696J" data-a="DOB ECB"></i><i data-id="39564382L" data-a="DOB ECB"></i></div>
+              <div class="day" style="--d:52"><i data-id="35735675N" data-a="DOB ECB"></i></div>
+            </div>
+            <div class="axis data" aria-hidden="true"><span style="--d:0">Dec 28</span><span style="--d:12">Jan 9</span><span style="--d:37">Feb 3</span><span style="--d:52">Feb 18</span></div>
+            <figcaption class="key">
+              <span><i></i>DOB ECB</span>
+              <span class="c"><i></i>HPD</span>
+              <span class="e"><i></i>Under 14 days left</span>
+              <span>The 10 HPD samples had 12 days left on December 28, 2026. They fall outside the 27,648 records with at least 14 days remaining.</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="frame card reveal" id="frame">
+          <form class="bar" id="filters" hidden>
+            <fieldset class="tabs">
+              <legend class="vh">Agency</legend>
+              <label><input type="radio" name="agency" value="" checked autocomplete="off">All</label>
+              <label><input type="radio" name="agency" value="DOB ECB" autocomplete="off">DOB ECB</label>
+              <label><input type="radio" name="agency" value="HPD" autocomplete="off">HPD</label>
+            </fieldset>
+            <div class="picks">
+              <label for="borough">Borough
+                <select id="borough" autocomplete="off">
+                  <option value="">All boroughs</option>
+                  <option>Bronx</option>
+                  <option>Brooklyn</option>
+                  <option>Manhattan</option>
+                  <option>Queens</option>
+                </select>
+              </label>
+              <label for="sort">Sort
+                <select id="sort" autocomplete="off">
+                  <option value="deadline">Soonest deadline</option>
+                  <option value="penalty" selected>Highest penalty</option>
+                </select>
+              </label>
+            </div>
+          </form>
+          <table role="table" id="records">
+            <caption class="vh">Sample violation records as of December 28, 2026</caption>
+            <colgroup><col><col><col><col><col><col></colgroup>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">Violation ID</th>
+                <th role="columnheader" scope="col">Deadline</th>
+                <th role="columnheader" scope="col">Severity and penalty</th>
+                <th role="columnheader" scope="col">Property</th>
+                <th role="columnheader" scope="col">Owner</th>
+                <th role="columnheader" scope="col">Managing agent or contact</th>
+              </tr>
+            </thead>
+            <tbody class="record" role="rowgroup" data-id="35729566N" data-agency="DOB ECB" data-borough="Queens" data-deadline="2027-02-09" data-penalty="57500">
+              <tr class="lead" role="row">
+                <th role="rowheader" scope="row"><button class="toggle" type="button" disabled aria-expanded="false" aria-controls="d-35729566N"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg><span class="data">35729566N</span><span class="vh"> details</span></button> <span class="sub">DOB ECB</span></th>
+                <td class="due" role="cell"><time class="data" datetime="2027-02-09">Feb 9, 2027</time> <span class="sub">43 days left</span></td>
+                <td class="sev" role="cell"><div class="severity"><span class="tag c1">Class 1</span> <span class="data">$57,500</span></div></td>
+                <td class="place" role="cell"><span class="strong">11-46 44 Drive</span> <span class="sub">Queens</span></td>
+                <td role="cell" data-label="Owner"><span>11-46 44th Corp</span></td>
+                <td role="cell" data-label="Contact"><span>America Realty LLC (Stavros Stavrinides)</span></td>
+              </tr>
+              <tr class="detail" id="d-35729566N" role="row">
+                <td colspan="6" role="cell"><div class="drawer"><div><dl>
+                  <div><dt>Violation description</dt><dd>PERMANENT DWELLING USED/CONVERTED FOR OTHERS THAN PERMANENT-RESIDENTIAL PURPOSES. DEPARTMENT OF BUILDINGS RECORDS INDICATE PREMISES TO BE LEGALLY APPROVED AS A CLASS "A" MULTIPLE DWELLING. ILLEGAL OCCUPANCY NOT</dd></div>
+                  <div><dt>Contact business address</dt><dd>38-08 Bell Blvd, 11, Bayside NY, 11361</dd></div>
+                  <div><dt>Issued</dt><dd class="data">Dec 4, 2026</dd></div>
+                </dl></div></div></td>
+              </tr>
+            </tbody>
+            <tbody class="record" role="rowgroup" data-id="35731586N" data-agency="DOB ECB" data-borough="Brooklyn" data-deadline="2027-02-17" data-penalty="57500">
+              <tr class="lead" role="row">
+                <th role="rowheader" scope="row"><button class="toggle" type="button" disabled aria-expanded="false" aria-controls="d-35731586N"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg><span class="data">35731586N</span><span class="vh"> details</span></button> <span class="sub">DOB ECB</span></th>
+                <td class="due" role="cell"><time class="data" datetime="2027-02-17">Feb 17, 2027</time> <span class="sub">51 days left</span></td>
+                <td class="sev" role="cell"><div class="severity"><span class="tag c1">Class 1</span> <span class="data">$57,500</span></div></td>
+                <td class="place" role="cell"><span class="strong">19 Hausman Street</span> <span class="sub">Brooklyn</span></td>
+                <td role="cell" data-label="Owner"><span>Housman Villa LLC</span></td>
+                <td role="cell" data-label="Contact"><span>Prorealty Team LLC (David Berk)</span></td>
+              </tr>
+              <tr class="detail" id="d-35731586N" role="row">
+                <td colspan="6" role="cell"><div class="drawer"><div><dl>
+                  <div><dt>Violation description</dt><dd>PERMANENT DWELLING USED/CONVERTED FOR OTHER THAN PERMANENT RESIDENTIALPURPOSES. DEPARTMENT OF BUILDINGS RECORDS INDICATES THE PREMISES TO BELEGALLY APPROVED AS A CLASS "A" MULTIPLE DWELLING. ILLEGAL OCCUPANCY N</dd></div>
+                  <div><dt>Contact business address</dt><dd>233 Monitor St, Brooklyn NY, 11222</dd></div>
+                  <div><dt>Issued</dt><dd class="data">Dec 14, 2026</dd></div>
+                </dl></div></div></td>
+              </tr>
+            </tbody>
+            <tbody class="record" role="rowgroup" data-id="39213348N" data-agency="DOB ECB" data-borough="Bronx" data-deadline="2027-02-05" data-penalty="25000">
+              <tr class="lead" role="row">
+                <th role="rowheader" scope="row"><button class="toggle" type="button" disabled aria-expanded="false" aria-controls="d-39213348N"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg><span class="data">39213348N</span><span class="vh"> details</span></button> <span class="sub">DOB ECB</span></th>
+                <td class="due" role="cell"><time class="data" datetime="2027-02-05">Feb 5, 2027</time> <span class="sub">39 days left</span></td>
+                <td class="sev" role="cell"><div class="severity"><span class="tag c1">Class 1</span> <span class="data">$25,000</span></div></td>
+                <td class="place" role="cell"><span class="strong">961 East 173 Street</span> <span class="sub">Bronx</span></td>
+                <td role="cell" data-label="Owner"><span>MBD Silva Taylor Housing Development Fun D Company</span></td>
+                <td role="cell" data-label="Contact"><span>MBD Community Housing Corp. (Luis Santiago)</span></td>
+              </tr>
+              <tr class="detail" id="d-39213348N" role="row">
+                <td colspan="6" role="cell"><div class="drawer"><div><dl>
+                  <div><dt>Violation description</dt><dd>AT EXPOSURE 3(REAR) STUCCO FINISH HAS SECTION APPROXIMATELY 10' X 10' DETACHED AND FALLEN UNTO ADJACENT PROPERTY 1664 BRYANT AVE. WALL ALSO HAS SECTIONS PEELING AND SPOTS MISSING STUCCO AND IN DANGER OF FALLING</dd></div>
+                  <div><dt>Contact business address</dt><dd>1789 Southern Blvd, Bronx NY, 10460</dd></div>
+                  <div><dt>Issued</dt><dd class="data">Nov 27, 2026</dd></div>
+                </dl></div></div></td>
+              </tr>
+            </tbody>
+            <tbody class="record" role="rowgroup" data-id="35731490Z" data-agency="DOB ECB" data-borough="Brooklyn" data-deadline="2027-02-10" data-penalty="25000">
+              <tr class="lead" role="row">
+                <th role="rowheader" scope="row"><button class="toggle" type="button" disabled aria-expanded="false" aria-controls="d-35731490Z"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg><span class="data">35731490Z</span><span class="vh"> details</span></button> <span class="sub">DOB ECB</span></th>
+                <td class="due" role="cell"><time class="data" datetime="2027-02-10">Feb 10, 2027</time> <span class="sub">44 days left</span></td>
+                <td class="sev" role="cell"><div class="severity"><span class="tag c1">Class 1</span> <span class="data">$25,000</span></div></td>
+                <td class="place" role="cell"><span class="strong">32 Claver Place</span> <span class="sub">Brooklyn</span></td>
+                <td role="cell" data-label="Owner"><span>BH Management Properties LLC</span></td>
+                <td role="cell" data-label="Contact"><span>Zach Spira</span></td>
+              </tr>
+              <tr class="detail" id="d-35731490Z" role="row">
+                <td colspan="6" role="cell"><div class="drawer"><div><dl>
+                  <div><dt>Violation description</dt><dd>FAILURE TO OBEY A VACATE ORDER FROM THE COMMISSIONER. NOTED AT TIME OFINSPECTION CELLAR LEVEL AT UNIT 1F HAS BEEN REOCCUPIED BY 3 TENANTS DESPITE THE ACTIVE VACATE ORDER #B315/17 ISSUED ON 08/30/2017. PREVIOUS</dd></div>
+                  <div><dt>Contact business address</dt><dd>4302 15 Ave, Brooklyn NY, 11219</dd></div>
+                  <div><dt>Issued</dt><dd class="data">Dec 1, 2026</dd></div>
+                </dl></div></div></td>
+              </tr>
+            </tbody>
+            <tbody class="record" role="rowgroup" data-id="39213253K" data-agency="DOB ECB" data-borough="Brooklyn" data-deadline="2027-02-03" data-penalty="12500">
+              <tr class="lead" role="row">
+                <th role="rowheader" scope="row"><button class="toggle" type="button" disabled aria-expanded="false" aria-controls="d-39213253K"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg><span class="data">39213253K</span><span class="vh"> details</span></button> <span class="sub">DOB ECB</span></th>
+                <td class="due" role="cell"><time class="data" datetime="2027-02-03">Feb 3, 2027</time> <span class="sub">37 days left</span></td>
+                <td class="sev" role="cell"><div class="severity"><span class="tag c1">Class 1</span> <span class="data">$12,500</span></div></td>
+                <td class="place" role="cell"><span class="strong">70 Middagh Street</span> <span class="sub">Brooklyn</span></td>
+                <td role="cell" data-label="Owner"><span>70 Middagh Owner LLC</span></td>
+                <td role="cell" data-label="Contact"><span>Apex Management Group (Greg DeAlto)</span></td>
+              </tr>
+              <tr class="detail" id="d-39213253K" role="row">
+                <td colspan="6" role="cell"><div class="drawer"><div><dl>
+                  <div><dt>Violation description</dt><dd>NOTED 1 FT BY 1 FT SECTION OF STONE CAPITAL DISLODGED FROM 4TH FLOOR FALLING AND DAMAGING STAIR RAIL AT BUILDING FRONT. FAILURE TO ADEQUATELY INSPECT STONE CREATED DANGER FOR PEDESTRIANS BELOW., REPAIR AND/REPL</dd></div>
+                  <div><dt>Contact business address</dt><dd>401 Park Avenue South, 830, New York NY, 10016</dd></div>
+                  <div><dt>Issued</dt><dd class="data">Nov 26, 2026</dd></div>
+                </dl></div></div></td>
+              </tr>
+            </tbody>
+            <tbody class="record" role="rowgroup" data-id="39213285P" data-agency="DOB ECB" data-borough="Brooklyn" data-deadline="2027-02-03" data-penalty="12500">
+              <tr class="lead" role="row">
+                <th role="rowheader" scope="row"><button class="toggle" type="button" disabled aria-expanded="false" aria-controls="d-39213285P"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg><span class="data">39213285P</span><span class="vh"> details</span></button> <span class="sub">DOB ECB</span></th>
+                <td class="due" role="cell"><time class="data" datetime="2027-02-03">Feb 3, 2027</time> <span class="sub">37 days left</span></td>
+                <td class="sev" role="cell"><div class="severity"><span class="tag c1">Class 1</span> <span class="data">$12,500</span></div></td>
+                <td class="place" role="cell"><span class="strong">1098 Eastern Parkway</span> <span class="sub">Brooklyn</span></td>
+                <td role="cell" data-label="Owner"><span>1098 Eastern Parkway LLC</span></td>
+                <td role="cell" data-label="Contact"><span>Adar I Properties Corp (Nathan Siony)</span></td>
+              </tr>
+              <tr class="detail" id="d-39213285P" role="row">
+                <td colspan="6" role="cell"><div class="drawer"><div><dl>
+                  <div><dt>Violation description</dt><dd>FAILURE TO MAINTAIN BUILDING WALL(S) OR APPURTENANCES. OBSERVED AT INTERIOR RIGHT COURTYARD MULTIPLE VERTICAL AND STEP CRACKS IN BRICKS, DETERIORATED AND MISSING MORTAR JOINTS AT VARIOUS LOCATIONS THROUGHOUT EX</dd></div>
+                  <div><dt>Contact business address</dt><dd>1237 Flatbush Avenue, Brooklyn NY, 11226</dd></div>
+                  <div><dt>Issued</dt><dd class="data">Nov 27, 2026</dd></div>
+                </dl></div></div></td>
+              </tr>
+            </tbody>
+            <tbody class="record" role="rowgroup" data-id="35731491K" data-agency="DOB ECB" data-borough="Brooklyn" data-deadline="2027-02-10" data-penalty="12500">
+              <tr class="lead" role="row">
+                <th role="rowheader" scope="row"><button class="toggle" type="button" disabled aria-expanded="false" aria-controls="d-35731491K"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg><span class="data">35731491K</span><span class="vh"> details</span></button> <span class="sub">DOB ECB</span></th>
+                <td class="due" role="cell"><time class="data" datetime="2027-02-10">Feb 10, 2027</time> <span class="sub">44 days left</span></td>
+                <td class="sev" role="cell"><div class="severity"><span class="tag c1">Class 1</span> <span class="data">$12,500</span></div></td>
+                <td class="place" role="cell"><span class="strong">32 Claver Place</span> <span class="sub">Brooklyn</span></td>
+                <td role="cell" data-label="Owner"><span>BH Management Properties LLC</span></td>
+                <td role="cell" data-label="Contact"><span>Zach Spira</span></td>
+              </tr>
+              <tr class="detail" id="d-35731491K" role="row">
+                <td colspan="6" role="cell"><div class="drawer"><div><dl>
+                  <div><dt>Violation description</dt><dd>REMOVED OR DEFACED A WRITTEN POSTED VACATE ORDER. NOTED AT TIME OF INSPECTION SUPPLEMENTAL VACATE STICKER #OP-64-25-00271 POSTED ON 02-20-2026 FOR VACATE ORDER B315/17 ISSUED 08-30-2017 HAS BEEN DEFACED ON FRON</dd></div>
+                  <div><dt>Contact business address</dt><dd>4302 15 Ave, Brooklyn NY, 11219</dd></div>
+                  <div><dt>Issued</dt><dd class="data">Dec 1, 2026</dd></div>
+                </dl></div></div></td>
+              </tr>
+            </tbody>
+            <tbody class="record" role="rowgroup" data-id="39563696J" data-agency="DOB ECB" data-borough="Brooklyn" data-deadline="2027-02-17" data-penalty="12500">
+              <tr class="lead" role="row">
+                <th role="rowheader" scope="row"><button class="toggle" type="button" disabled aria-expanded="false" aria-controls="d-39563696J"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg><span class="data">39563696J</span><span class="vh"> details</span></button> <span class="sub">DOB ECB</span></th>
+                <td class="due" role="cell"><time class="data" datetime="2027-02-17">Feb 17, 2027</time> <span class="sub">51 days left</span></td>
+                <td class="sev" role="cell"><div class="severity"><span class="tag c1">Class 1</span> <span class="data">$12,500</span></div></td>
+                <td class="place" role="cell"><span class="strong">116 Avenue C</span> <span class="sub">Brooklyn</span></td>
+                <td role="cell" data-label="Owner"><span>Sandvip Realty Corp.</span></td>
+                <td role="cell" data-label="Contact"><span>Mohammed Hashem</span></td>
+              </tr>
+              <tr class="detail" id="d-39563696J" role="row">
+                <td colspan="6" role="cell"><div class="drawer"><div><dl>
+                  <div><dt>Violation description</dt><dd>POSTED VACATE ORDER REMOVED.</dd></div>
+                  <div><dt>Contact business address</dt><dd>524 McDonald Ave, Apt 1F, Brooklyn NY, 11218</dd></div>
+                  <div><dt>Issued</dt><dd class="data">Dec 10, 2026</dd></div>
+                </dl></div></div></td>
+              </tr>
+            </tbody>
+            <tbody class="record" role="rowgroup" data-id="39564382L" data-agency="DOB ECB" data-borough="Brooklyn" data-deadline="2027-02-17" data-penalty="12500">
+              <tr class="lead" role="row">
+                <th role="rowheader" scope="row"><button class="toggle" type="button" disabled aria-expanded="false" aria-controls="d-39564382L"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg><span class="data">39564382L</span><span class="vh"> details</span></button> <span class="sub">DOB ECB</span></th>
+                <td class="due" role="cell"><time class="data" datetime="2027-02-17">Feb 17, 2027</time> <span class="sub">51 days left</span></td>
+                <td class="sev" role="cell"><div class="severity"><span class="tag c1">Class 1</span> <span class="data">$12,500</span></div></td>
+                <td class="place" role="cell"><span class="strong">907 Church Avenue</span> <span class="sub">Brooklyn</span></td>
+                <td role="cell" data-label="Owner"><span>907 FS LLC</span></td>
+                <td role="cell" data-label="Contact"><span>Redstone Realty NYC (Charles Rothstein)</span></td>
+              </tr>
+              <tr class="detail" id="d-39564382L" role="row">
+                <td colspan="6" role="cell"><div class="drawer"><div><dl>
+                  <div><dt>Violation description</dt><dd>NOTED 3 FT OF STEEL LINTEL OVER FRONT DOOR WAS IN DISREPAIR AND DISLODEGED CAUSING CONCRETE CASEMENT AT FRONT DOOR TO COLLAPSE. LOOSE LINTEL AND FACADE IN DISREPAIR NECESSITATED THE VACATE OF 4 APTS, DISPLACED</dd></div>
+                  <div><dt>Contact business address</dt><dd>250 Skillman Street, 310, Brooklyn NY, 11205</dd></div>
+                  <div><dt>Issued</dt><dd class="data">Dec 14, 2026</dd></div>
+                </dl></div></div></td>
+              </tr>
+            </tbody>
+            <tbody class="record" role="rowgroup" data-id="35735675N" data-agency="DOB ECB" data-borough="Manhattan" data-deadline="2027-02-18" data-penalty="12500">
+              <tr class="lead" role="row">
+                <th role="rowheader" scope="row"><button class="toggle" type="button" disabled aria-expanded="false" aria-controls="d-35735675N"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg><span class="data">35735675N</span><span class="vh"> details</span></button> <span class="sub">DOB ECB</span></th>
+                <td class="due" role="cell"><time class="data" datetime="2027-02-18">Feb 18, 2027</time> <span class="sub">52 days left</span></td>
+                <td class="sev" role="cell"><div class="severity"><span class="tag c1">Class 1</span> <span class="data">$12,500</span></div></td>
+                <td class="place" role="cell"><span class="strong">268 West 91 Street</span> <span class="sub">Manhattan</span></td>
+                <td role="cell" data-label="Owner"><span>Bocean LLC</span></td>
+                <td role="cell" data-label="Contact"><span>EXL Management LLC (Fathiya Abugahal)</span></td>
+              </tr>
+              <tr class="detail" id="d-35735675N" role="row">
+                <td colspan="6" role="cell"><div class="drawer"><div><dl>
+                  <div><dt>Violation description</dt><dd>REMOVED OR DEFACED A WRITTEN POSTED VACATE ORDER. NOTED: VACATE ORDER #M201/2025 ISSUED ON 11/10/2025 AND VACATE STICKER #OP-64-25-00482 REMOVED FROM THE FRONT ENTRY DOOR OF PREMISES. NEW VACATE STICKER #OP-64-</dd></div>
+                  <div><dt>Contact business address</dt><dd>9 E 37, Fl 6, New York NY, 10016</dd></div>
+                  <div><dt>Issued</dt><dd class="data">Dec 14, 2026</dd></div>
+                </dl></div></div></td>
+              </tr>
+            </tbody>
+            <tbody class="record" role="rowgroup" data-id="19536845" data-agency="HPD" data-borough="Manhattan" data-deadline="2027-01-09" data-penalty="0">
+              <tr class="lead" role="row">
+                <th role="rowheader" scope="row"><button class="toggle" type="button" disabled aria-expanded="false" aria-controls="d-19536845"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg><span class="data">19536845</span><span class="vh"> details</span></button> <span class="sub">HPD</span></th>
+                <td class="due" role="cell"><time class="data" datetime="2027-01-09">Jan 9, 2027</time> <span class="sub soon">12 days left</span></td>
+                <td class="sev" role="cell"><div class="severity"><span class="tag cc">Class C</span> <span class="sub">Immediately hazardous</span></div></td>
+                <td class="place" role="cell"><span class="strong">89 Seaman Avenue</span> <span class="sub">Manhattan</span></td>
+                <td role="cell" data-label="Owner"><span>Seamen Audobon Associates, LLC</span></td>
+                <td role="cell" data-label="Contact"><span>Gilman Management Corp. (Hector Moscat)</span></td>
+              </tr>
+              <tr class="detail" id="d-19536845" role="row">
+                <td colspan="6" role="cell"><div class="drawer"><div><dl>
+                  <div><dt>Violation description</dt><dd>§ 27-2056.7, 27-2056.8, 27-2056.9 ADM CODE -CERTIFY COMPLIANCE WITH LEAD-BASED PAINT HAZARD CONTROL REQUIREMENTS DURING PERIOD OF UNIT VACANCY BY PERFORMING ACTIVITIES NECESSARY TO ABATE TESTED LEAD-BASED PAINT FROM REQUIRED WINDOW AND/OR DOOR FRICTION SURFACES FOR APARTMENT AND MAKE FLOORS SMOOTH AND CLEANABLE, POSITIVE LEAD-BASED PAINT IN AN APARTMENT WITH A CHILD UNDER SIX LOCATED AT APT E, 1st STORY, 2nd APARTMENT FROM NORTH AT EAST , SECTION ''SOUTH''</dd></div>
+                  <div><dt>Contact business address</dt><dd>265 Lafayette Street, 4G, New York NY, 10012</dd></div>
+                  <div><dt>Issued</dt><dd class="data">Dec 16, 2026</dd></div>
+                </dl></div></div></td>
+              </tr>
+            </tbody>
+            <tbody class="record" role="rowgroup" data-id="19536846" data-agency="HPD" data-borough="Brooklyn" data-deadline="2027-01-09" data-penalty="0">
+              <tr class="lead" role="row">
+                <th role="rowheader" scope="row"><button class="toggle" type="button" disabled aria-expanded="false" aria-controls="d-19536846"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg><span class="data">19536846</span><span class="vh"> details</span></button> <span class="sub">HPD</span></th>
+                <td class="due" role="cell"><time class="data" datetime="2027-01-09">Jan 9, 2027</time> <span class="sub soon">12 days left</span></td>
+                <td class="sev" role="cell"><div class="severity"><span class="tag cc">Class C</span> <span class="sub">Immediately hazardous</span></div></td>
+                <td class="place" role="cell"><span class="strong">1030 Park Place</span> <span class="sub">Brooklyn</span></td>
+                <td role="cell" data-label="Owner"><span>1030 Park Property LLC</span></td>
+                <td role="cell" data-label="Contact"><span>Mordechai Appelbaum</span></td>
+              </tr>
+              <tr class="detail" id="d-19536846" role="row">
+                <td colspan="6" role="cell"><div class="drawer"><div><dl>
+                  <div><dt>Violation description</dt><dd>§ 27-2056.7, 27-2056.8, 27-2056.9 ADM CODE -CERTIFY COMPLIANCE WITH LEAD-BASED PAINT HAZARD CONTROL REQUIREMENTS DURING PERIOD OF UNIT VACANCY BY PERFORMING ACTIVITIES NECESSARY TO ABATE TESTED LEAD-BASED PAINT FROM REQUIRED WINDOW AND/OR DOOR FRICTION SURFACES FOR APARTMENT AND MAKE FLOORS SMOOTH AND CLEANABLE, POSITIVE LEAD-BASED PAINT IN AN APARTMENT WITH A CHILD UNDER SIX LOCATED AT APT B7, 2nd STORY, 2nd APARTMENT FROM EAST AT SOUTH , SECTION ''SOUTH''</dd></div>
+                  <div><dt>Contact business address</dt><dd>2-30 Beach 102 Street, 4B, Rockaway Park NY, 11694</dd></div>
+                  <div><dt>Issued</dt><dd class="data">Dec 16, 2026</dd></div>
+                </dl></div></div></td>
+              </tr>
+            </tbody>
+            <tbody class="record" role="rowgroup" data-id="19537219" data-agency="HPD" data-borough="Bronx" data-deadline="2027-01-09" data-penalty="0">
+              <tr class="lead" role="row">
+                <th role="rowheader" scope="row"><button class="toggle" type="button" disabled aria-expanded="false" aria-controls="d-19537219"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg><span class="data">19537219</span><span class="vh"> details</span></button> <span class="sub">HPD</span></th>
+                <td class="due" role="cell"><time class="data" datetime="2027-01-09">Jan 9, 2027</time> <span class="sub soon">12 days left</span></td>
+                <td class="sev" role="cell"><div class="severity"><span class="tag cc">Class C</span> <span class="sub">Immediately hazardous</span></div></td>
+                <td class="place" role="cell"><span class="strong">1956 Crotona Parkway</span> <span class="sub">Bronx</span></td>
+                <td role="cell" data-label="Owner"><span>Grand Slam Corp</span></td>
+                <td role="cell" data-label="Contact"><span>WMW Realty Management LLC (James Webler)</span></td>
+              </tr>
+              <tr class="detail" id="d-19537219" role="row">
+                <td colspan="6" role="cell"><div class="drawer"><div><dl>
+                  <div><dt>Violation description</dt><dd>§ 27-2056.6 ADM CODE - CORRECT THE LEAD-BASED PAINT HAZARD-PAINT THAT IS PEELING OR ON A DETERIORATED SUBSURFACE AND EITHER TESTED INCONCLUSIVE FOR LEAD CONTENT AT 0.5MG/CM2 OR TESTED POSITIVE FOR LEAD CONTENT ON A METAL OR CERAMIC SUBSTRATE AS SET FORTH IN (28 RCNY §11-07(b)) USING WORK PRACTICES SET FORTH IN 28 RCNY §11-06(b)(2). NORTH WALL IN THE FOYER LOCATED AT APT 5D, 5th STORY, 2nd APARTMENT FROM SOUTH AT WEST</dd></div>
+                  <div><dt>Contact business address</dt><dd>3092 Hull Ave, 4, Bronx NY, 10467</dd></div>
+                  <div><dt>Issued</dt><dd class="data">Dec 16, 2026</dd></div>
+                </dl></div></div></td>
+              </tr>
+            </tbody>
+            <tbody class="record" role="rowgroup" data-id="19537224" data-agency="HPD" data-borough="Bronx" data-deadline="2027-01-09" data-penalty="0">
+              <tr class="lead" role="row">
+                <th role="rowheader" scope="row"><button class="toggle" type="button" disabled aria-expanded="false" aria-controls="d-19537224"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg><span class="data">19537224</span><span class="vh"> details</span></button> <span class="sub">HPD</span></th>
+                <td class="due" role="cell"><time class="data" datetime="2027-01-09">Jan 9, 2027</time> <span class="sub soon">12 days left</span></td>
+                <td class="sev" role="cell"><div class="severity"><span class="tag cc">Class C</span> <span class="sub">Immediately hazardous</span></div></td>
+                <td class="place" role="cell"><span class="strong">170 West Burnside Avenue</span> <span class="sub">Bronx</span></td>
+                <td role="cell" data-label="Owner"><span>Phelan Place Holdings LLC</span></td>
+                <td role="cell" data-label="Contact"><span>Binyomin Herzl</span></td>
+              </tr>
+              <tr class="detail" id="d-19537224" role="row">
+                <td colspan="6" role="cell"><div class="drawer"><div><dl>
+                  <div><dt>Violation description</dt><dd>§ 27-2056.6 ADM CODE - CORRECT THE LEAD-BASED PAINT HAZARD - PRESUMED LEAD PAINT THAT IS PEELING OR ON A DETERIORATED SUBSURFACE USING WORK PRACTICES SET FORTH IN 28 RCNY §11-06(B)(2) 1st DOOR FRAME FROM NORTH AT EAST WALL, 1st RISER FROM NORTH AT EAST WALL IN THE 1st ROOM FROM EAST LOCATED AT APT 44, 4th STORY, 1st APARTMENT FROM NORTH AT EAST</dd></div>
+                  <div><dt>Contact business address</dt><dd>1417 Avenue J, Brooklyn NY, 11230</dd></div>
+                  <div><dt>Issued</dt><dd class="data">Dec 16, 2026</dd></div>
+                </dl></div></div></td>
+              </tr>
+            </tbody>
+            <tbody class="record" role="rowgroup" data-id="19537237" data-agency="HPD" data-borough="Brooklyn" data-deadline="2027-01-09" data-penalty="0">
+              <tr class="lead" role="row">
+                <th role="rowheader" scope="row"><button class="toggle" type="button" disabled aria-expanded="false" aria-controls="d-19537237"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg><span class="data">19537237</span><span class="vh"> details</span></button> <span class="sub">HPD</span></th>
+                <td class="due" role="cell"><time class="data" datetime="2027-01-09">Jan 9, 2027</time> <span class="sub soon">12 days left</span></td>
+                <td class="sev" role="cell"><div class="severity"><span class="tag cc">Class C</span> <span class="sub">Immediately hazardous</span></div></td>
+                <td class="place" role="cell"><span class="strong">608 Rugby Road</span> <span class="sub">Brooklyn</span></td>
+                <td role="cell" data-label="Owner"><span>608 Rugby Road, LLC</span></td>
+                <td role="cell" data-label="Contact"><span>The Morris Team, Inc. (Lisa James)</span></td>
+              </tr>
+              <tr class="detail" id="d-19537237" role="row">
+                <td colspan="6" role="cell"><div class="drawer"><div><dl>
+                  <div><dt>Violation description</dt><dd>§ 27-2056.6 ADM CODE - CORRECT THE LEAD-BASED PAINT HAZARD - PAINT THAT TESTED POSITIVE FOR LEAD CONTENT AND THAT IS PEELING OR ON A DETERIORATED SUBSURFACE - USING WORK PRACTICES SET FORTH IN 28 RCNY §11-06(B)(2) 1st DOOR FROM SOUTH AT WEST WALL, NORTH WALL, SOUTH WALL, EAST WALL IN THE 4th ROOM FROM NORTH AT EAST LOCATED AT APT D1, 4th STORY, 2nd APARTMENT FROM NORTH AT EAST</dd></div>
+                  <div><dt>Contact business address</dt><dd>301 Sullivan Place, 5A, Brooklyn NY, 11225</dd></div>
+                  <div><dt>Issued</dt><dd class="data">Dec 16, 2026</dd></div>
+                </dl></div></div></td>
+              </tr>
+            </tbody>
+            <tbody class="record" role="rowgroup" data-id="19537242" data-agency="HPD" data-borough="Brooklyn" data-deadline="2027-01-09" data-penalty="0">
+              <tr class="lead" role="row">
+                <th role="rowheader" scope="row"><button class="toggle" type="button" disabled aria-expanded="false" aria-controls="d-19537242"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg><span class="data">19537242</span><span class="vh"> details</span></button> <span class="sub">HPD</span></th>
+                <td class="due" role="cell"><time class="data" datetime="2027-01-09">Jan 9, 2027</time> <span class="sub soon">12 days left</span></td>
+                <td class="sev" role="cell"><div class="severity"><span class="tag cc">Class C</span> <span class="sub">Immediately hazardous</span></div></td>
+                <td class="place" role="cell"><span class="strong">9106 4 Avenue</span> <span class="sub">Brooklyn</span></td>
+                <td role="cell" data-label="Owner"><span>Carlton P Associate LLC</span></td>
+                <td role="cell" data-label="Contact"><span>Carlton P Associate LLC (Marguerite Behette)</span></td>
+              </tr>
+              <tr class="detail" id="d-19537242" role="row">
+                <td colspan="6" role="cell"><div class="drawer"><div><dl>
+                  <div><dt>Violation description</dt><dd>§ 27-2056.6 ADM CODE - CORRECT THE LEAD-BASED PAINT HAZARD - PAINT THAT TESTED POSITIVE FOR LEAD CONTENT AND THAT IS PEELING OR ON A DETERIORATED SUBSURFACE - USING WORK PRACTICES SET FORTH IN 28 RCNY §11-06(B)(2) 1st DOOR FRAME FROM SOUTH AT WEST WALL IN THE FOYER LOCATED AT APT A53, 5th STORY, 1st APARTMENT FROM NORTH AT EAST</dd></div>
+                  <div><dt>Contact business address</dt><dd>521 85 Street, Brooklyn NY, 11209</dd></div>
+                  <div><dt>Issued</dt><dd class="data">Dec 16, 2026</dd></div>
+                </dl></div></div></td>
+              </tr>
+            </tbody>
+            <tbody class="record" role="rowgroup" data-id="19537380" data-agency="HPD" data-borough="Brooklyn" data-deadline="2027-01-09" data-penalty="0">
+              <tr class="lead" role="row">
+                <th role="rowheader" scope="row"><button class="toggle" type="button" disabled aria-expanded="false" aria-controls="d-19537380"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg><span class="data">19537380</span><span class="vh"> details</span></button> <span class="sub">HPD</span></th>
+                <td class="due" role="cell"><time class="data" datetime="2027-01-09">Jan 9, 2027</time> <span class="sub soon">12 days left</span></td>
+                <td class="sev" role="cell"><div class="severity"><span class="tag cc">Class C</span> <span class="sub">Immediately hazardous</span></div></td>
+                <td class="place" role="cell"><span class="strong">49 East 17 Street</span> <span class="sub">Brooklyn</span></td>
+                <td role="cell" data-label="Owner"><span>39 KGS LIC</span></td>
+                <td role="cell" data-label="Contact"><span>Rafi Lipschitz</span></td>
+              </tr>
+              <tr class="detail" id="d-19537380" role="row">
+                <td colspan="6" role="cell"><div class="drawer"><div><dl>
+                  <div><dt>Violation description</dt><dd>§ 27-2056.6 ADM CODE - CORRECT THE LEAD-BASED PAINT HAZARD - PAINT THAT TESTED POSITIVE FOR LEAD CONTENT AND THAT IS PEELING OR ON A DETERIORATED SUBSURFACE - USING WORK PRACTICES SET FORTH IN 28 RCNY §11-06(B)(2) SOUTH WALL, EAST WALL IN THE 3rd ROOM FROM EAST AT NORTH LOCATED AT APT 2F, 2nd STORY, 2nd APARTMENT FROM SOUTH AT WEST</dd></div>
+                  <div><dt>Contact business address</dt><dd>39 Broadway, New York NY, 10006</dd></div>
+                  <div><dt>Issued</dt><dd class="data">Dec 16, 2026</dd></div>
+                </dl></div></div></td>
+              </tr>
+            </tbody>
+            <tbody class="record" role="rowgroup" data-id="19537405" data-agency="HPD" data-borough="Manhattan" data-deadline="2027-01-09" data-penalty="0">
+              <tr class="lead" role="row">
+                <th role="rowheader" scope="row"><button class="toggle" type="button" disabled aria-expanded="false" aria-controls="d-19537405"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg><span class="data">19537405</span><span class="vh"> details</span></button> <span class="sub">HPD</span></th>
+                <td class="due" role="cell"><time class="data" datetime="2027-01-09">Jan 9, 2027</time> <span class="sub soon">12 days left</span></td>
+                <td class="sev" role="cell"><div class="severity"><span class="tag cc">Class C</span> <span class="sub">Immediately hazardous</span></div></td>
+                <td class="place" role="cell"><span class="strong">665 Lenox Avenue</span> <span class="sub">Manhattan</span></td>
+                <td role="cell" data-label="Owner"><span>665 Lenox Ave Holdings LLC</span></td>
+                <td role="cell" data-label="Contact"><span>Mike Shtel</span></td>
+              </tr>
+              <tr class="detail" id="d-19537405" role="row">
+                <td colspan="6" role="cell"><div class="drawer"><div><dl>
+                  <div><dt>Violation description</dt><dd>§ 27-2056.6 ADM CODE - CORRECT THE LEAD-BASED PAINT HAZARD - PRESUMED LEAD PAINT THAT IS PEELING OR ON A DETERIORATED SUBSURFACE USING WORK PRACTICES SET FORTH IN 28 RCNY §11-06(B)(2) WEST WALL IN THE 1st ROOM FROM EAST LOCATED AT APT 14, 5th STORY, 1st APARTMENT FROM SOUTH AT WEST</dd></div>
+                  <div><dt>Contact business address</dt><dd>261 Lenox Road Office, Brooklyn NY, 11226</dd></div>
+                  <div><dt>Issued</dt><dd class="data">Dec 16, 2026</dd></div>
+                </dl></div></div></td>
+              </tr>
+            </tbody>
+            <tbody class="record" role="rowgroup" data-id="19537406" data-agency="HPD" data-borough="Manhattan" data-deadline="2027-01-09" data-penalty="0">
+              <tr class="lead" role="row">
+                <th role="rowheader" scope="row"><button class="toggle" type="button" disabled aria-expanded="false" aria-controls="d-19537406"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg><span class="data">19537406</span><span class="vh"> details</span></button> <span class="sub">HPD</span></th>
+                <td class="due" role="cell"><time class="data" datetime="2027-01-09">Jan 9, 2027</time> <span class="sub soon">12 days left</span></td>
+                <td class="sev" role="cell"><div class="severity"><span class="tag cc">Class C</span> <span class="sub">Immediately hazardous</span></div></td>
+                <td class="place" role="cell"><span class="strong">1463 Amsterdam Avenue</span> <span class="sub">Manhattan</span></td>
+                <td role="cell" data-label="Owner"><span>West Harlem Renaissance Housing Developm Ent Fundco</span></td>
+                <td role="cell" data-label="Contact"><span>WHHC Renaissance &amp; Redevelopment LLC (Roland Powell)</span></td>
+              </tr>
+              <tr class="detail" id="d-19537406" role="row">
+                <td colspan="6" role="cell"><div class="drawer"><div><dl>
+                  <div><dt>Violation description</dt><dd>§ 27-2056.6 ADM CODE - CORRECT THE LEAD-BASED PAINT HAZARD - PRESUMED LEAD PAINT THAT IS PEELING OR ON A DETERIORATED SUBSURFACE USING WORK PRACTICES SET FORTH IN 28 RCNY §11-06(B)(2) EAST WALL IN THE 1st ROOM FROM EAST AT SOUTH LOCATED AT APT 3A, 3rd STORY, 1st APARTMENT FROM NORTH AT EAST</dd></div>
+                  <div><dt>Contact business address</dt><dd>142-05 Rockaway Blvd, Jamaica NY, 11436</dd></div>
+                  <div><dt>Issued</dt><dd class="data">Dec 16, 2026</dd></div>
+                </dl></div></div></td>
+              </tr>
+            </tbody>
+            <tbody class="record" role="rowgroup" data-id="19537436" data-agency="HPD" data-borough="Bronx" data-deadline="2027-01-09" data-penalty="0">
+              <tr class="lead" role="row">
+                <th role="rowheader" scope="row"><button class="toggle" type="button" disabled aria-expanded="false" aria-controls="d-19537436"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg><span class="data">19537436</span><span class="vh"> details</span></button> <span class="sub">HPD</span></th>
+                <td class="due" role="cell"><time class="data" datetime="2027-01-09">Jan 9, 2027</time> <span class="sub soon">12 days left</span></td>
+                <td class="sev" role="cell"><div class="severity"><span class="tag cc">Class C</span> <span class="sub">Immediately hazardous</span></div></td>
+                <td class="place" role="cell"><span class="strong">840 East 226 Street</span> <span class="sub">Bronx</span></td>
+                <td role="cell" data-label="Owner"><span>840 East 226th Street Realty LLC</span></td>
+                <td role="cell" data-label="Contact"><span>840 East 226 Street Realty LLC (Vamsi Seelamneni)</span></td>
+              </tr>
+              <tr class="detail" id="d-19537436" role="row">
+                <td colspan="6" role="cell"><div class="drawer"><div><dl>
+                  <div><dt>Violation description</dt><dd>§ 27-2056.6 ADM CODE - CORRECT THE LEAD-BASED PAINT HAZARD - PRESUMED LEAD PAINT THAT IS PEELING OR ON A DETERIORATED SUBSURFACE USING WORK PRACTICES SET FORTH IN 28 RCNY §11-06(B)(2) EAST WALL IN THE 1st ROOM FROM NORTH AT EAST LOCATED AT APT 14, 4th STORY, 1st APARTMENT FROM SOUTH AT WEST</dd></div>
+                  <div><dt>Contact business address</dt><dd>840EAST 226STREET, 1 R, Bronx NY, 10466</dd></div>
+                  <div><dt>Issued</dt><dd class="data">Dec 16, 2026</dd></div>
+                </dl></div></div></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="empty" id="empty" hidden>
+            <p>No sample records match these filters.</p>
+            <button class="button quiet" type="button" id="reset">Clear filters</button>
+          </div>
+          <div class="foot">
+            <p id="count" role="status">Showing all 20 records</p>
+            <button class="button quiet" type="button" id="more" aria-expanded="false" aria-controls="records" hidden>Show all 20 records</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="covers reveal" id="coverage" aria-labelledby="coverage-title">
+        <div>
+          <h2 id="coverage-title">What the feed covers</h2>
+          <p>The most serious violation class from each of two city agencies.</p>
+        </div>
+        <div>
+          <div class="kind">
+            <span class="tag c1">Class 1</span>
+            <div>
+              <h3>DOB/ECB violations</h3>
+              <p>Department of Buildings violations in the most serious class, listed with the hearing date. Penalties go up to <span class="data">$57,500</span>.</p>
+            </div>
+          </div>
+          <div class="kind">
+            <span class="tag cc">Class C</span>
+            <div>
+              <h3>HPD violations</h3>
+              <p>Housing violations that the Department of Housing Preservation and Development rates immediately hazardous, listed with the cure deadline.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="pricing reveal" id="pricing" aria-labelledby="pricing-title">
+        <h2 id="pricing-title">Pricing</h2>
+        <div class="plans card">
+          <div class="core">
+            <div>
+              <h3>Core daily feed</h3>
+              <p class="price">$49<span>per month</span></p>
+              <a class="button" href="https://buy.stripe.com/5kQ8wR42ufivb5M0hP9EI00">Subscribe for $49/month</a>
+            </div>
+            <ul class="checks">
+              <li><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.75 9.5 3.5 3.5 7-8"/></svg><span>Daily email with a CSV</span></li>
+              <li><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.75 9.5 3.5 3.5 7-8"/></svg><span>DOB/ECB Class 1 and HPD Class C violations</span></li>
+              <li><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.75 9.5 3.5 3.5 7-8"/></svg><span>Hearing or cure deadline, with days left</span></li>
+              <li><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.75 9.5 3.5 3.5 7-8"/></svg><span>Severity, and the penalty where one is listed</span></li>
+              <li><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.75 9.5 3.5 3.5 7-8"/></svg><span>Property address and owner name</span></li>
+              <li><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.75 9.5 3.5 3.5 7-8"/></svg><span>Managing agent or owner contact and business address, where matched</span></li>
+            </ul>
+          </div>
+          <div class="pro">
+            <svg class="directory" viewBox="0 0 84 58" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><g transform="rotate(-7 40 30)"><rect x="12" y="11" width="58" height="39" rx="3"/><path d="M63 12v37M17 8V6h52a4 4 0 0 1 4 4v34M17 21h4m-4 6h4m-4 6h4"/><circle cx="32" cy="25" r="4"/><path d="M25 37c0-8 14-8 14 0zm19-13h12m-12 6h9m-9 6h11"/></g></svg>
+            <h3>Pro add-on</h3>
+            <span class="availability">Coming soon</span>
+            <p>Phone numbers for building owners and managing agents.</p>
+            <small>Separate from the $49/month core plan.</small>
+          </div>
+        </div>
+      </section>
+
+      <section class="contact card reveal" id="contact" aria-labelledby="contact-title">
+        <div>
+          <h2 id="contact-title">Questions about coverage, custom borough feeds, or firm seats?</h2>
+          <p>Built and maintained directly by Naijei in New York.</p>
+        </div>
+        <div class="reach">
+          <svg class="postmark" viewBox="0 0 109 46" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="24" cy="23" r="20"/><circle cx="24" cy="23" r="16.5"/><path d="M14 17h20v13H14z m0 0 10 8 10-8M47 15c9-7 18 7 30 0s20 3 28-1m-58 8c9-7 18 7 30 0s20 3 28-1m-58 8c9-7 18 7 30 0s20 3 28-1"/></svg>
+          <a class="mail" href="mailto:nj277@cornell.edu">nj277@cornell.edu</a>
+          <button class="button quiet copy" type="button" id="copy" hidden><span>Copy email</span><span aria-hidden="true" id="copied">Copied ✓</span></button>
+          <span class="vh" role="status" id="copy-status"></span>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>Compiled from public New York City agency records. Not affiliated with the City of New York, and not legal advice. Confirm a violation’s current status with the issuing agency before acting on it.</p>
+      <ul>
+        <li><a href="/">naijei.com</a></li>
+        <li><a href="/privacy.html">Privacy</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const root = document.documentElement
+      const $ = (id) => document.getElementById(id)
+      const motion = window.matchMedia('(prefers-reduced-motion: no-preference)')
+      const LIMIT = 10
+
+      function setupRecords() {
+        const form = $('filters')
+        const table = $('records')
+        const more = $('more')
+        const records = [...table.querySelectorAll('.record')]
+        const marks = [...$('plot').querySelectorAll('i')]
+        const byDeadline = (a, b) => a.dataset.deadline.localeCompare(b.dataset.deadline)
+        const byPenalty = (a, b) => b.dataset.penalty - a.dataset.penalty
+        let expanded = false
+
+        function setOpen(record, open) {
+          const button = record.querySelector('.toggle')
+          const detail = record.querySelector('.detail')
+          if (open) {
+            detail.hidden = false
+            detail.getBoundingClientRect()
+          } else {
+            setTimeout(() => {
+              if (!record.classList.contains('open')) detail.hidden = true
+            }, motion.matches ? 240 : 0)
+          }
+          record.classList.toggle('open', open)
+          button.setAttribute('aria-expanded', String(open))
+        }
+
+        function enter(list) {
+          if (!motion.matches) return
+          list.forEach((record, index) => {
+            record.style.setProperty('--i', index)
+            record.classList.remove('enter')
+            record.getBoundingClientRect()
+            record.classList.add('enter')
+          })
+        }
+
+        function update() {
+          const agency = form.elements.agency.value
+          const borough = $('borough').value
+          const order = $('sort').value === 'penalty'
+            ? (a, b) => byPenalty(a, b) || byDeadline(a, b)
+            : (a, b) => byDeadline(a, b) || byPenalty(a, b)
+          records.sort(order).forEach((record) => table.append(record))
+          const matches = records.filter((record) => (!agency || record.dataset.agency === agency)
+            && (!borough || record.dataset.borough === borough))
+          const visible = expanded ? matches : matches.slice(0, LIMIT)
+          const ids = new Set(matches.map((record) => record.dataset.id))
+          records.forEach((record) => {
+            record.hidden = !visible.includes(record)
+            if (record.hidden && record.classList.contains('open')) setOpen(record, false)
+          })
+          marks.forEach((mark) => mark.classList.toggle('off', !ids.has(mark.dataset.id)))
+          table.hidden = matches.length === 0
+          $('empty').hidden = matches.length !== 0
+          $('count').textContent = visible.length === matches.length
+            ? `Showing ${matches.length} ${matches.length === 1 ? 'record' : 'records'}`
+            : `Showing ${visible.length} of ${matches.length} records`
+          more.hidden = matches.length <= LIMIT
+          more.textContent = expanded ? 'Show fewer records' : `Show all ${matches.length} records`
+          more.setAttribute('aria-expanded', String(expanded))
+          return visible
+        }
+
+        function change() {
+          expanded = false
+          update()
+          if (motion.matches) table.animate([{ opacity: 0.3 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' })
+        }
+
+        records.forEach((record) => {
+          record.querySelector('.detail').hidden = true
+          record.querySelector('.toggle').disabled = false
+        })
+        form.addEventListener('change', change)
+        form.addEventListener('submit', (event) => event.preventDefault())
+        $('reset').addEventListener('click', () => {
+          form.reset()
+          change()
+          form.elements.agency[0].focus()
+        })
+        more.addEventListener('click', () => {
+          expanded = !expanded
+          const visible = update()
+          if (expanded) enter(visible.slice(LIMIT))
+          else more.scrollIntoView({ block: 'center', behavior: 'instant' })
+        })
+        table.addEventListener('click', (event) => {
+          const lead = event.target.closest('.lead')
+          if (!lead) return
+          const fromButton = event.target.closest('.toggle')
+          if (!fromButton && !window.getSelection().isCollapsed) return
+          const record = lead.parentElement
+          setOpen(record, !record.classList.contains('open'))
+        })
+        form.hidden = false
+        const first = update()
+        return { table, enterFirst: () => enter(first.filter((record) => !record.hidden)) }
+      }
+
+      function setupHeader() {
+        const top = $('top')
+        const observer = new IntersectionObserver(([entry]) => {
+          top.classList.toggle('past', !entry.isIntersecting && entry.boundingClientRect.top < 0)
+        }, { rootMargin: '-64px 0px 0px 0px' })
+        observer.observe($('hero'))
+      }
+
+      function once(element, margin, callback) {
+        const observer = new IntersectionObserver((entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return
+          observer.disconnect()
+          callback()
+        }, { rootMargin: margin })
+        observer.observe(element)
+      }
+
+      function setupCounters() {
+        const counters = [...document.querySelectorAll('[data-count]')].map((element) => {
+          const end = Number(element.dataset.count)
+          const final = element.textContent
+          const digits = end % 1 ? 1 : 0
+          const start = 10 ** (Math.trunc(end).toString().length - 1)
+          const format = (value) => final.replace(/[\d,.]+/, value.toLocaleString('en-US', {
+            minimumFractionDigits: digits,
+            maximumFractionDigits: digits,
+          }))
+          element.textContent = format(start)
+          return { element, end, final, start, format }
+        })
+        once(document.querySelector('.snapshot'), '0px 0px -8% 0px', () => {
+          let began
+          function step(now) {
+            began ??= now
+            const progress = motion.matches ? Math.min((now - began) / 600, 1) : 1
+            const eased = 1 - (1 - progress) ** 3
+            counters.forEach(({ element, end, final, start, format }) => {
+              element.textContent = progress === 1 ? final : format(start + (end - start) * eased)
+            })
+            if (progress < 1) requestAnimationFrame(step)
+          }
+          requestAnimationFrame(step)
+        })
+      }
+
+      function setupCopy() {
+        const button = $('copy')
+        button.hidden = false
+        const status = $('copy-status')
+        const label = $('copied')
+        let timer
+
+        function legacyCopy(text) {
+          const field = document.createElement('textarea')
+          field.value = text
+          field.readOnly = true
+          field.style.cssText = 'position:fixed;top:0;opacity:0'
+          document.body.append(field)
+          field.select()
+          const copied = document.execCommand('copy')
+          field.remove()
+          button.focus({ preventScroll: true })
+          return copied
+        }
+
+        button.addEventListener('click', async () => {
+          const email = 'nj277@cornell.edu'
+          let copied = true
+          try {
+            await navigator.clipboard.writeText(email)
+          } catch {
+            copied = legacyCopy(email)
+          }
+          clearTimeout(timer)
+          status.textContent = ''
+          label.textContent = copied ? 'Copied ✓' : 'Copy failed'
+          button.classList.add('done')
+          requestAnimationFrame(() => {
+            status.textContent = copied ? 'Email address copied' : 'Copy failed. The address is nj277@cornell.edu'
+          })
+          timer = setTimeout(() => {
+            button.classList.remove('done')
+            status.textContent = ''
+          }, 2000)
+        })
+      }
+
+      root.classList.add('js')
+      try {
+        const records = setupRecords()
+        setupCopy()
+        setupHeader()
+        document.querySelectorAll('.reveal').forEach((element) => {
+          once(element, '0px 0px -8% 0px', () => element.classList.add('seen'))
+        })
+        records.table.classList.add('waiting')
+        once(records.table, '0px 0px -12% 0px', () => {
+          records.table.classList.remove('waiting')
+          records.enterFirst()
+        })
+        if (motion.matches) setupCounters()
+      } catch (error) {
+        root.classList.remove('js')
+        document.querySelectorAll('.detail, .record, #records').forEach((row) => { row.hidden = false })
+        document.querySelectorAll('.toggle').forEach((button) => { button.disabled = true })
+        ;['filters', 'empty', 'more', 'copy'].forEach((id) => { $(id).hidden = true })
+        $('count').textContent = 'Showing all 20 records'
+        console.error(error)
+      }
+    })()
+  </script>
+</body>
+</html>
